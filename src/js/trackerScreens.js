@@ -25,7 +25,7 @@ Object.assign(TrackerUI, {
                 </div>
                 <div class="content">
                     <div class="form-section">
-                        <h2>What do you want to track?</h2>
+                        <h2><span class="step-badge">1</span>What do you want to track? ${Help.tip('Templates just pre-fill sensible fields and a goal. Switch any time before saving - nothing is locked in.')}</h2>
                         <div class="cat-chips" id="catChips">
                             ${Trackers.order.map(k => `<button type="button" class="cat-chip ${k === d.category ? 'active' : ''}" data-cat="${esc(k)}" onclick="TrackerUI.setTemplate(${Utils.js(k)})">${Trackers.templates[k].emoji} ${esc(Trackers.templates[k].name)}</button>`).join('')}
                         </div>
@@ -33,7 +33,7 @@ Object.assign(TrackerUI, {
                     </div>
 
                     <div class="form-section">
-                        <h2 id="setupHeading">${esc(tpl.heading)}</h2>
+                        <h2><span class="step-badge">2</span><span id="setupHeading">${esc(tpl.heading)}</span></h2>
                         <div class="form-group">
                             <label>Name *</label>
                             <input type="text" id="courseName" maxlength="100" placeholder="${esc(tpl.namePh)}">
@@ -48,20 +48,20 @@ Object.assign(TrackerUI, {
                                 <input type="text" id="startDate" class="datepicker" placeholder="Select date">
                             </div>
                             <div class="form-group">
-                                <label>End Date (Optional)</label>
+                                <label>End Date (Optional) ${Help.tip('Leave empty to keep tracking forever. Set it for something with a finish line, like a 30-day challenge.')}</label>
                                 <input type="text" id="endDate" class="datepicker" placeholder="Select date">
                             </div>
                         </div>
                     </div>
 
                     <div class="form-section">
-                        <h2>📋 What do you log each time?</h2>
+                        <h2><span class="step-badge">3</span>What do you log each time? ${Help.tip('Fields are the extra details you record per entry, like weight or calories. Skip this if you just want to tick off days.')}</h2>
                         <p class="muted" id="includesHint">${esc(TrackerUI.includesHint(tpl))}</p>
                         <div id="fieldEditor">${TrackerUI.fieldEditorHtml()}</div>
                     </div>
 
                     <div class="form-section">
-                        <h2>🎯 Your goal <small>(optional)</small></h2>
+                        <h2><span class="step-badge">4</span>Your goal <small>(optional)</small> ${Help.tip('A target to aim for. Progress shows as a bar on Home. You can add or change it later with the Edit button.')}</h2>
                         <div id="goalEditor">${TrackerUI.goalEditorHtml()}</div>
                     </div>
 
@@ -113,12 +113,12 @@ Object.assign(TrackerUI, {
                         </div>
                     </div>
                     <div class="form-section">
-                        <h2>📋 What you log each time</h2>
+                        <h2>📋 What you log each time ${Help.tip('Removing a field only hides it - old entries keep their data.')}</h2>
                         <p class="muted">${esc(TrackerUI.includesHint(tpl))} Removed fields are hidden but their old data is kept.</p>
                         <div id="fieldEditor">${TrackerUI.fieldEditorHtml()}</div>
                     </div>
                     <div class="form-section">
-                        <h2>🎯 Your goal</h2>
+                        <h2>🎯 Your goal ${Help.tip('A target to aim for. Progress shows on Home.')}</h2>
                         <div id="goalEditor">${TrackerUI.goalEditorHtml()}</div>
                     </div>
                     <button class="btn btn-primary" onclick="AppController.saveTracker(${Utils.js(course.id)})">Save changes 💾</button>

@@ -93,7 +93,7 @@ const AppController = {
     showCourses: async () => {
         try {
             UIModule.currentCourseId = null;
-            UIModule.activeTab = 'progress';
+            UIModule.activeTab = 'log';
             ChatManager.stop();
             TimerModule.courseId = null;
             await ProfileManager.load([AuthModule.getCurrentUser().uid]);

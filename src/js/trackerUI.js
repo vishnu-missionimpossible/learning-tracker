@@ -154,18 +154,18 @@ const TrackerUI = {
             ${active.map(({ f, i }) => `
             <div class="fe-row">
                 <input type="text" class="fe-label" maxlength="40" placeholder="Field name" value="${esc(f.label)}" oninput="TrackerUI.setField(${i}, 'label', this.value)">
-                <select onchange="TrackerUI.setField(${i}, 'type', this.value)">
+                <select title="What kind of answer this is" onchange="TrackerUI.setField(${i}, 'type', this.value)">
                     ${Object.entries(Trackers.fieldTypes).map(([k, l]) => `<option value="${esc(k)}" ${f.type === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}
                 </select>
                 ${f.type === 'number' ? `
                     <input type="text" class="fe-unit" maxlength="12" placeholder="unit, e.g. kg" value="${esc(f.unit || '')}" oninput="TrackerUI.setField(${i}, 'unit', this.value)">
-                    <select title="How to combine several entries" onchange="TrackerUI.setField(${i}, 'agg', this.value)">
+                    <select title="If you log this several times in a day: add up, average, keep the latest, or keep the highest" onchange="TrackerUI.setField(${i}, 'agg', this.value)">
                         ${Object.entries(Trackers.aggLabels).map(([k, l]) => `<option value="${esc(k)}" ${(f.agg || 'sum') === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}
                     </select>` : ''}
                 ${f.type === 'choice' ? `<input type="text" class="fe-opts" placeholder="Choices, comma separated" value="${esc(Array.isArray(f.options) ? f.options.join(', ') : f.options || '')}" oninput="TrackerUI.setField(${i}, 'options', this.value)">` : ''}
                 <button type="button" class="icon-btn" title="Remove field" onclick="TrackerUI.removeField(${i})">✕</button>
             </div>`).join('')}
-            ${active.length < Trackers.MAX_ACTIVE ? '<button type="button" class="btn btn-secondary btn-sm" onclick="TrackerUI.addField()">+ Add field</button>' : '<p class="muted">Maximum ' + Trackers.MAX_ACTIVE + ' fields.</p>'}
+            ${active.length < Trackers.MAX_ACTIVE ? '<button type="button" class="btn btn-secondary btn-sm" title="Record something extra with each entry" onclick="TrackerUI.addField()">+ Add field</button>' : '<p class="muted">Maximum ' + Trackers.MAX_ACTIVE + ' fields.</p>'}
             ${archived.length ? `<p class="muted" style="margin-top:10px">Removed (data kept): ${archived.map(({ f, i }) => `<a href="#" class="tag" onclick="TrackerUI.restoreField(${i}); return false;">↩ ${esc(f.label)}</a>`).join(' ')}</p>` : ''}`;
     },
 
@@ -179,7 +179,7 @@ const TrackerUI = {
         const valueIn = (ph) => `<input type="number" step="any" min="0" placeholder="${esc(ph)}" value="${g.value === '' || g.value == null ? '' : esc(g.value)}" oninput="TrackerUI.setGoal('value', this.value)">`;
         return `
             <div class="goal-row">
-                <select onchange="TrackerUI.setGoalKind(this.value)">
+                <select title="What kind of goal" onchange="TrackerUI.setGoalKind(this.value)">
                     <option value="">No goal</option>
                     ${Object.entries(Trackers.goalKinds).map(([k, l]) => `<option value="${esc(k)}" ${g.kind === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}
                 </select>

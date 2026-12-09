@@ -1212,3 +1212,25 @@ button, .btn, .tab-btn, .chip-btn, .cat-chip, .icon-btn { touch-action: manipula
     .stat-value { font-size: 1.3em; }
     .header h1 { font-size: 1.1em; }
 }
+
+/* ==================== HELP / TOOLTIPS / SIMPLER LAYOUT ==================== */
+.tip { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: 6px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 12px; font-weight: 700; line-height: 1; cursor: help; position: relative; vertical-align: middle; user-select: none; -webkit-tap-highlight-color: transparent; }
+.tip::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: max-content; max-width: min(260px, 70vw); padding: 8px 10px; border-radius: 8px; background: #222; color: #fff; font-size: 13px; font-weight: 500; line-height: 1.35; text-align: left; white-space: normal; box-shadow: var(--shadow-lg); opacity: 0; pointer-events: none; transition: opacity 0.15s; z-index: 10050; }
+.tip:hover::after, .tip:focus::after, .tip.open::after { opacity: 1; }
+.stat-label .tip, .goal-card h2 .tip { background: rgba(102,126,234,0.85); }
+.welcome-card { border: 2px solid var(--primary); }
+.welcome-steps { margin: 8px 0 14px 22px; display: grid; gap: 8px; }
+.help-box p { margin: 0 0 10px; }
+.fold { margin-bottom: 16px; border: 2px solid var(--border); border-radius: 12px; background: var(--card-bg, #fff); }
+.fold > summary { cursor: pointer; padding: 14px 16px; font-weight: 700; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: '▸'; transition: transform 0.15s; color: var(--primary); }
+.fold[open] > summary::after { transform: rotate(90deg); }
+.fold > summary small { font-weight: 500; color: var(--text-secondary); margin-left: auto; }
+.fold > .fold-body { padding: 0 16px 16px; }
+.fold .form-section { box-shadow: none; border: none; padding: 0; margin: 0 0 12px; background: transparent; }
+.step-badge { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-right: 8px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 0.85em; }
+@media (max-width: 768px) {
+    .tip { width: 22px; height: 22px; font-size: 13px; }
+    .tip::after { position: fixed; left: 12px; right: 12px; bottom: auto; top: 70px; transform: none; max-width: none; width: auto; }
+}

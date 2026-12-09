@@ -178,7 +178,7 @@ const UIModule = {
         return uid === course.userId ? 'Course owner' : 'Former member';
     },
 
-    activeTab: 'progress',
+    activeTab: 'log',
     denied: {},
     resources: [],
     flashcards: [],
@@ -598,7 +598,8 @@ const UIModule = {
 
         const tab = UIModule.activeTab;
         const panel = (id) => `tab-panel ${tab === id ? 'active' : ''}`;
-        const tabBtn = (id, label) => `<button class="tab-btn ${tab === id ? 'active' : ''}" data-tab="${id}" onclick="UIModule.switchTab(${Utils.js(id)})">${label}</button>`;
+        const tabHelp = { progress: 'Your stats, goal and charts', log: 'Add a new entry and see past entries', together: 'Invite friends, leaderboard, chat, challenges', library: 'Save links and notes for this course', cards: 'Quiz yourself with flashcards', journal: 'Private notes and weekly reflections' };
+        const tabBtn = (id, label) => `<button class="tab-btn ${tab === id ? 'active' : ''}" title="${tabHelp[id] || ''}" data-tab="${id}" onclick="UIModule.switchTab(${Utils.js(id)})">${label}</button>`;
 
         document.getElementById('app-root').innerHTML = `
             <div class="main-container">
@@ -610,17 +611,18 @@ const UIModule = {
                     <div class="header-actions">
                         ${isOwner ? `<button class="btn btn-secondary" onclick="AppController.editTracker(${Utils.js(course.id)})">⚙️ Edit</button>` : ''}
                         <button class="btn btn-secondary" onclick="AppController.showCourses()">← Home</button>
+                        <button class="btn btn-secondary" title="How the app works" aria-label="Help" onclick="Help.showGuide()">❓</button>
                         <button class="btn btn-secondary" onclick="AppController.logout()">Logout</button>
                     </div>
                 </div>
 
                 <div class="tabs">
+                    ${tabBtn('log', '📝 Log')}
                     ${tabBtn('progress', '📊 Progress')}
-                    ${tabBtn('together', '👯 Together')}
+                    ${tabBtn('together', '👯 Friends')}
                     ${tpl.learning ? tabBtn('library', '📚 Library') : ''}
                     ${tpl.learning ? tabBtn('cards', '🃏 Flashcards') : ''}
                     ${tabBtn('journal', '📓 Journal')}
-                    ${tabBtn('log', '📝 Log &amp; History')}
                 </div>
 
                 <div class="content">
@@ -631,18 +633,20 @@ const UIModule = {
                         ${reflectDue ? '<div class="today-banner">📓 Weekend reflection time! <a href="#" onclick="UIModule.switchTab(\'journal\'); return false;">Write this week\'s reflection</a></div>' : ''}
 
                         <div class="stats-grid">
-                            <div class="stat-card"><div class="stat-value">${stats.consistency}%</div><div class="stat-label">Consistency 🔥</div></div>
-                            <div class="stat-card"><div class="stat-value">${streak.current}</div><div class="stat-label">Day Streak 🔥 (best ${streak.best})<br><small>🧊 Freeze ${streak.freezeUsedThisWeek ? 'used this week' : 'ready'}</small></div></div>
-                            <div class="stat-card"><div class="stat-value">${stats.completed}</div><div class="stat-label">Wins 🏆</div></div>
-                            <div class="stat-card"><div class="stat-value">${stats.totalDays}</div><div class="stat-label">Days on the Journey 🗓️</div></div>
+                            <div class="stat-card"><div class="stat-value">${stats.consistency}%</div><div class="stat-label">Consistency 🔥${Help.tip('Share of days since you started that you were active.')}</div></div>
+                            <div class="stat-card"><div class="stat-value">${streak.current}</div><div class="stat-label">Day Streak 🔥${Help.tip('Days in a row you logged something. A freeze 🧊 forgives one missed day per week.')} (best ${streak.best})<br><small>🧊 Freeze ${streak.freezeUsedThisWeek ? 'used this week' : 'ready'}</small></div></div>
+                            <div class="stat-card"><div class="stat-value">${stats.completed}</div><div class="stat-label">Wins 🏆${Help.tip('Number of entries you marked as done.')}</div></div>
+                            <div class="stat-card"><div class="stat-value">${stats.totalDays}</div><div class="stat-label">Days on the Journey 🗓️${Help.tip('Days since you started this tracker.')}</div></div>
                             ${tpl.showDuration ? `<div class="stat-card"><div class="stat-value">${stats.totalMinutes}</div><div class="stat-label">${esc(tpl.minutesLabel)}</div></div>` : ''}
                         </div>
 
                         ${TrackerUI.goalCardHtml(goalProg)}
                         ${TrackerUI.summaryCardsHtml(summaries)}
 
+                        <details class="fold" open>
+                          <summary>📋 Your week in review ${Help.tip('A quick summary of this week compared with last week.')}</summary>
+                          <div class="fold-body">
                         <div class="form-section week-card">
-                            <h2>📋 Your Week in Review</h2>
                             <div class="week-grid">
                                 <div><div class="week-num">${week.doneDays}</div><div class="week-lbl">Done days</div></div>
                                 <div><div class="week-num">${week.minutes}</div><div class="week-lbl">Minutes${week.lastMinutes ? ' (last week ' + week.lastMinutes + ')' : ''}</div></div>
@@ -651,7 +655,12 @@ const UIModule = {
                             </div>
                             <p class="verdict">${Fun.weekVerdict(week)}</p>
                         </div>
+                          </div>
+                        </details>
 
+                        <details class="fold">
+                          <summary>🎯 Daily minutes goal &amp; 🏅 badges ${Help.tip('Optional: set minutes per day for a progress ring. Badges unlock as you build habits.')}</summary>
+                          <div class="fold-body">
                         <div class="two-col">
                             <div class="form-section goal-card">
                                 <h2>🎯 Today's Goal</h2>
@@ -683,18 +692,28 @@ const UIModule = {
                                 </div>
                             </div>
                         </div>
+                          </div>
+                        </details>
 
+                        <details class="fold">
+                          <summary>✅ ${esc(tpl.checklistTitle)} ${Help.tip('A personal to-do list for this tracker. Tick items off as you go.')}</summary>
+                          <div class="fold-body">
                         <div class="form-section">
-                            <h2>✅ ${esc(tpl.checklistTitle)}</h2>
                             ${timelineHtml}
                             <div id="checklistBox">${UIModule.checklistHtml(course.id)}</div>
                         </div>
+                          </div>
+                        </details>
 
+                        <details class="fold">
+                          <summary>🗓️ Your heatmap ${Help.tip('Each square is a day. Coloured = you were active.')}</summary>
+                          <div class="fold-body">
                         <div class="form-section">
-                            <h2>🗓️ Your Heatmap</h2>
                             <div class="heatmap">${heatHtml}</div>
                             <div class="heat-legend"><span class="heat-cell heat-none"></span> none <span class="heat-cell heat-missed"></span> missed <span class="heat-cell heat-frozen"></span> freeze 🧊 <span class="heat-cell heat-done"></span> done</div>
                         </div>
+                          </div>
+                        </details>
 
                         <div class="two-col">
                             <div class="form-section">
@@ -730,7 +749,7 @@ const UIModule = {
                     <div class="${panel('log')}" id="tab-log">
                         ${tpl.showDuration ? `
                         <div class="form-section timer-card" id="timerCard">
-                            <h2>⏱️ Focus Timer</h2>
+                            <h2>⏱️ Focus Timer ${Help.tip('Optional. Start the timer while you work, then press "Use this time" to fill in the minutes for you.')}</h2>
                             <div class="timer-row">
                                 <div class="timer-display" id="timerDisplay">00:00</div>
                                 <div class="timer-controls">
@@ -756,7 +775,7 @@ const UIModule = {
                                     <input type="text" id="metricDate" class="datepicker" placeholder="Select date">
                                 </div>
                                 ${tpl.showStatus ? `<div class="form-group">
-                                    <label>Status *</label>
+                                    <label>Status * ${Help.tip('Done counts toward your streak. Missed keeps an honest record without breaking your history.')}</label>
                                     <select id="metricStatus">
                                         <option value="">Select status</option>
                                         <option value="Done">Done 🎉</option>

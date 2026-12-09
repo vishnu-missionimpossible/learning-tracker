@@ -79,14 +79,16 @@ const HomeModule = {
                         <span class="user-email">${esc(Fun.pick(Fun.greetings))} &middot; ${esc(myName)}</span>
                     </div>
                     <div class="header-actions">
-                        <button class="btn btn-secondary" onclick="AppController.showBuddies()">🤝 Study Buddies</button>
-                        <button class="btn btn-secondary" onclick="UIModule.showProfileModal()">👤 Profile</button>
+                        <button class="btn btn-secondary" title="Find friends to study or train with" onclick="AppController.showBuddies()">🤝 Buddies</button>
+                        <button class="btn btn-secondary" title="Your name and avatar" onclick="UIModule.showProfileModal()">👤 Profile</button>
+                        <button class="btn btn-secondary" title="How the app works" aria-label="Help" onclick="Help.showGuide()">❓ Help</button>
                         <button class="btn btn-secondary" id="installBtn" style="display:none" onclick="AppController.installApp()">📲 Install</button>
                         <button class="btn btn-secondary" onclick="AppController.logout()">Logout</button>
                     </div>
                 </div>
 
                 <div class="content">
+                    ${courses.length ? '' : Help.welcomeHtml()}
                     <div class="quote-banner">💡 ${esc(Fun.dailyQuote())}</div>
                     ${!me.emailVerified ? `<div class="today-banner">📧 Please verify your email (<strong>${esc(me.email)}</strong>). Verification is needed to accept invitations and use Study Buddies.
                         <a href="#" onclick="AppController.resendVerification(); return false;">Resend email</a> &middot;
@@ -95,10 +97,10 @@ const HomeModule = {
                     ${invitations.length ? `<div class="invites"><h2>📬 You have invitations!</h2>${invitesHtml}</div>` : ''}
 
                     <div class="stats-grid home-stats">
-                        <div class="stat-card"><div class="stat-value">${streak.current}</div><div class="stat-label">Day streak 🔥<br><small>best ${streak.best}</small></div></div>
+                        <div class="stat-card"><div class="stat-value">${streak.current}</div><div class="stat-label">Day streak 🔥${Help.tip('How many days in a row you logged something in any tracker.')}<br><small>best ${streak.best}</small></div></div>
                         <div class="stat-card"><div class="stat-value">${weekDays}/7</div><div class="stat-label">Active days this week 📅</div></div>
                         <div class="stat-card"><div class="stat-value">${courses.length}</div><div class="stat-label">Trackers 🎯</div></div>
-                        <div class="stat-card"><div class="stat-value">${withGoal.length ? goalsMet + '/' + withGoal.length : '-'}</div><div class="stat-label">Goals on track ✅</div></div>
+                        <div class="stat-card"><div class="stat-value">${withGoal.length ? goalsMet + '/' + withGoal.length : '-'}</div><div class="stat-label">Goals on track ✅${Help.tip('Trackers where today or this week you have reached your goal. Set a goal when you create or edit a tracker.')}</div></div>
                     </div>
 
                     <div class="form-section">
@@ -110,21 +112,22 @@ const HomeModule = {
                             : '<p class="muted">Nothing tracked yet. Pick something below - a course, the gym, your weight, meals, sleep, a habit... 👇</p>'}
                     </div>
 
-                    <div class="form-section">
-                        <div class="section-head"><h2>✨ Start a tracker</h2>
-                            <small class="muted">Pick a template, then change anything you like</small></div>
-                        <div class="cat-grid">${chooser}</div>
-                    </div>
+                    <details class="fold" ${courses.length ? '' : 'open'}>
+                        <summary>✨ Start a new tracker ${Help.tip('A tracker is one thing you want to keep up with. Pick a template - you can rename fields and change the goal afterwards.')}<small>Pick a template, then change anything</small></summary>
+                        <div class="fold-body"><div class="cat-grid">${chooser}</div></div>
+                    </details>
 
                     ${entries.length ? `
-                    <div class="form-section">
-                        <h2>🗓️ Everything you do</h2>
+                    <details class="fold">
+                        <summary>🗓️ Everything you do <small>activity map</small></summary>
+                        <div class="fold-body">
                         <div class="heatmap">${heatHtml}</div>
                         <div class="heat-legend"><span class="heat-cell heat-none"></span> none <span class="heat-cell heat-missed"></span> missed <span class="heat-cell heat-frozen"></span> freeze 🧊 <span class="heat-cell heat-done"></span> active</div>
-                    </div>` : ''}
+                        </div>
+                    </details>` : ''}
 
                     <div class="settings-strip">
-                        <label for="reminderTime">⏰ Daily reminder</label>
+                        <label for="reminderTime">⏰ Daily reminder ${Help.tip('Pick a time and the app nudges you to log. Works while the app is open or installed on your phone.')}</label>
                         <input type="time" id="reminderTime" value="${esc(SettingsModule.reminderTime())}">
                         <button class="btn btn-secondary btn-sm" onclick="AppController.saveReminder()">Save</button>
                         <small>Reminds you while the app is open or installed. Clear the time to turn it off.</small>
