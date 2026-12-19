@@ -146,6 +146,7 @@ const AppController = {
         try {
             UIModule.currentCourseId = null;
             UIModule.activeTab = 'log';
+            UIModule.showSkeleton();
             ChatManager.stop();
             TimerModule.courseId = null;
             await ProfileManager.load([AuthModule.getCurrentUser().uid]);
@@ -162,6 +163,8 @@ const AppController = {
         } catch (error) {
             console.error('Error loading home:', error);
             Utils.showError('Error loading your trackers');
+            const root = document.getElementById('app-root');
+            if (root) root.innerHTML = '<div class="main-container"><div class="content"><div class="empty-state"><p>We could not load your trackers. Check your connection and try again.</p><button class="btn btn-primary" onclick="AppController.showCourses()">Try again</button></div></div></div>';
         }
     },
 

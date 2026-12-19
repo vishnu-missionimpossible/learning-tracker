@@ -155,6 +155,7 @@ const Utils = {
     showError: (message) => {
         const errorDiv = document.createElement('div');
         errorDiv.className = 'toast toast-error';
+        errorDiv.setAttribute('role', 'alert');
         errorDiv.textContent = message;
         document.body.appendChild(errorDiv);
 
@@ -175,6 +176,7 @@ const Utils = {
     showSuccess: (message) => {
         const successDiv = document.createElement('div');
         successDiv.className = 'toast toast-success';
+        successDiv.setAttribute('role', 'status');
         successDiv.textContent = message;
         document.body.appendChild(successDiv);
 

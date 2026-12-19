@@ -7,6 +7,13 @@ const UIModule = {
     currentPage: 'auth',
     currentCourseId: null,
 
+    /** Placeholder shown while a screen loads (instant feedback instead of a blank page) */
+    showSkeleton: () => {
+        const root = document.getElementById('app-root');
+        if (!root) return;
+        root.innerHTML = '<div class="main-container" aria-busy="true" aria-label="Loading"><div class="skeleton"><div class="sk-bar lg"></div><div class="sk-card"></div><div class="sk-card"></div><div class="sk-bar"></div><div class="sk-bar" style="width:70%"></div></div></div>';
+    },
+
     /** The app sends no emails itself, so give the owner one-tap ways to tell the friend */
     inviteShareHtml: (course, emails) => {
         const esc = Utils.esc;
@@ -222,7 +229,7 @@ const UIModule = {
 
     switchTab: (tab) => {
         UIModule.activeTab = tab;
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+        document.querySelectorAll('.tab-btn').forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); });
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tab));
         UIModule.charts.forEach(c => c.resize());
     },
@@ -631,7 +638,7 @@ const UIModule = {
         const tab = UIModule.activeTab;
         const panel = (id) => `tab-panel ${tab === id ? 'active' : ''}`;
         const tabHelp = { progress: 'Your stats, goal and charts', log: 'Add a new entry and see past entries', together: 'Invite friends, leaderboard, chat, challenges', library: 'Save links and notes for this course', cards: 'Quiz yourself with flashcards', journal: 'Private notes and weekly reflections' };
-        const tabBtn = (id, label) => `<button class="tab-btn ${tab === id ? 'active' : ''}" title="${tabHelp[id] || ''}" data-tab="${id}" onclick="UIModule.switchTab(${Utils.js(id)})">${label}</button>`;
+        const tabBtn = (id, label) => `<button class="tab-btn ${tab === id ? 'active' : ''}" role="tab" aria-selected="${tab === id}" title="${tabHelp[id] || ''}" data-tab="${id}" onclick="UIModule.switchTab(${Utils.js(id)})">${label}</button>`;
 
         document.getElementById('app-root').innerHTML = `
             <div class="main-container">
@@ -648,7 +655,7 @@ const UIModule = {
                     </div>
                 </div>
 
-                <div class="tabs">
+                <div class="tabs" role="tablist" aria-label="Sections">
                     ${tabBtn('log', '📝 Log')}
                     ${tabBtn('progress', '📊 Progress')}
                     ${tabBtn('together', '👯 Friends')}

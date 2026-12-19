@@ -14,6 +14,17 @@ const Help = {
             if (t) { e.preventDefault(); e.stopPropagation(); t.classList.toggle('open'); }
         }, true);
         document.addEventListener('keydown', (e) => {
+            // Arrow keys move between tabs (standard tab pattern)
+            const tabEl = e.target && e.target.closest && e.target.closest('.tab-btn');
+            if (tabEl && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+                const tabs = [...document.querySelectorAll('.tab-btn')];
+                const next = tabs[(tabs.indexOf(tabEl) + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+                if (next) { next.focus(); next.click(); e.preventDefault(); }
+            }
+            if (e.key === 'Escape') {
+                const m = document.getElementById('helpModal') || document.getElementById('quickLogModal');
+                if (m) m.remove();
+            }
             if (e.key === 'Escape') document.querySelectorAll('.tip.open').forEach(x => x.classList.remove('open'));
         });
     },
