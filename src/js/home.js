@@ -71,6 +71,12 @@ const HomeModule = {
         const heatHtml = heat.map(col => `<div class="heat-col">${col.map(c =>
             `<div class="heat-cell heat-${c.state}" title="${c.date}${c.state === 'done' ? ' - active 🎉' : c.state === 'frozen' ? ' - streak freeze 🧊' : ''}"></div>`).join('')}</div>`).join('');
 
+        // Brand-new user (no trackers yet): one simple question instead of the full dashboard
+        if (!courses.length) {
+            HomeModule.renderFirstRun(invitations, invitesHtml, me, myName);
+            return;
+        }
+
         document.getElementById('app-root').innerHTML = `
             <div class="main-container">
                 <div class="header">
@@ -88,7 +94,6 @@ const HomeModule = {
                 </div>
 
                 <div class="content">
-                    ${courses.length ? '' : Help.welcomeHtml()}
                     <div class="quote-banner">💡 ${esc(Fun.dailyQuote())}</div>
                     ${!me.emailVerified ? `<div class="verify-card" id="verifyCard">
                         <h3>📧 Verify your email to unlock friends</h3>
@@ -136,6 +141,55 @@ const HomeModule = {
                         <button class="btn btn-secondary btn-sm" onclick="AppController.saveReminder()">Save</button>
                         <small>Reminds you while the app is open or installed. Clear the time to turn it off.</small>
                     </div>
+                </div>
+            </div>`;
+        AppController.refreshInstallButton();
+    },
+
+    /** Empty-state Home: 4 popular choices, everything else tucked away */
+    renderFirstRun: (invitations, invitesHtml, me, myName) => {
+        const esc = Utils.esc;
+        const popular = ['study', 'fitness', 'weight', 'habit'];
+        const card = (key, big) => {
+            const t = Trackers.templates[key];
+            return `<button class="cat-card ${big ? 'hero-card' : ''}" onclick="AppController.quickStart(${Utils.js(key)})">
+                <span class="cat-emoji">${t.emoji}</span><strong>${esc(t.name)}</strong><small>${esc(t.blurb)}</small></button>`;
+        };
+        const rest = Trackers.order.filter(k => !popular.includes(k));
+        document.getElementById('app-root').innerHTML = `
+            <div class="main-container">
+                <div class="header">
+                    <div>
+                        <h1>👋 Welcome</h1>
+                        <span class="user-email">${esc(myName)}</span>
+                    </div>
+                    <div class="header-actions">
+                        <button class="btn btn-secondary" title="How the app works" aria-label="Help" onclick="Help.showGuide()">❓ Help</button>
+                        <button class="btn btn-secondary" onclick="AppController.logout()">Logout</button>
+                    </div>
+                </div>
+                <div class="content">
+                    ${!me.emailVerified ? `<div class="verify-card" id="verifyCard">
+                        <h3>📧 Please verify your email</h3>
+                        <p>We sent a link to <strong>${esc(me.email)}</strong> (check spam too). You can start tracking now - verifying is only needed for friends and invitations.</p>
+                        <button class="btn btn-primary btn-sm" id="resendBtn" onclick="AppController.resendVerification()">Resend email</button>
+                        <button class="btn btn-secondary btn-sm" onclick="AppController.refreshVerification()">I've verified</button>
+                    </div>` : ''}
+                    ${invitations.length ? `<div class="invites"><h2>📬 You have invitations!</h2>${invitesHtml}</div>` : ''}
+                    <section class="hero" aria-labelledby="heroTitle">
+                        <h2 id="heroTitle">What do you want to track?</h2>
+                        <p class="muted">Pick one to start - it takes about 10 seconds. You can add more any time.</p>
+                        <div class="hero-grid">${popular.map(k => card(k, true)).join('')}</div>
+                        <details class="more-templates">
+                            <summary>Something else? See ${rest.length} more options</summary>
+                            <div class="cat-grid">${rest.map(k => card(k, false)).join('')}</div>
+                        </details>
+                        <ol class="how-steps">
+                            <li><strong>Pick</strong> what to track</li>
+                            <li><strong>Log</strong> it in a few seconds</li>
+                            <li><strong>Watch</strong> your streak and charts grow</li>
+                        </ol>
+                    </section>
                 </div>
             </div>`;
         AppController.refreshInstallButton();

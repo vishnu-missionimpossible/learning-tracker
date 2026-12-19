@@ -59,10 +59,11 @@ const CourseManager = {
 
             Utils.showSuccess(Fun.msg('course'));
 
-            // Wait a bit for the success message to show
+            // Quick start opens the new tracker straight away; otherwise return Home after the toast
             setTimeout(() => {
-                AppController.showCourses();
-            }, 1000);
+                if (courseData.openAfter) AppController.openCourse(docRef.id);
+                else AppController.showCourses();
+            }, courseData.openAfter ? 400 : 1000);
 
             return { id: docRef.id, ...course };
         } catch (error) {

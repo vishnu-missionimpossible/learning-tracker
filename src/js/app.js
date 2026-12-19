@@ -211,6 +211,30 @@ const AppController = {
         }
     },
 
+    /** First-time one-tap start: creates the tracker from a template with sensible defaults and opens it */
+    quickStart: async (key) => {
+        const t = Trackers.templates[key];
+        if (!t) return;
+        // A "reach a target" goal needs the user's own number, so use the full form for those
+        if (t.goal && t.goal.value == null) {
+            AppController.showCourseSetup(key);
+            const more = document.getElementById('moreOptions');
+            if (more) more.open = true;
+            Utils.showSuccess('Almost there - enter your target below, then press the button.');
+            return;
+        }
+        try {
+            TrackerUI.startDraft(key);
+            const setup = TrackerUI.collect();
+            await CourseManager.createCourse({
+                courseName: t.name, description: '', startDate: Analytics.today(), endDate: '',
+                category: key, fields: setup.fields, goal: setup.goal, openAfter: true
+            });
+        } catch (error) {
+            console.error('Quick start failed:', error);
+        }
+    },
+
     /** Edit a tracker's name, end date, fields and goal (owner only) */
     editTracker: (courseId) => {
         const course = UIModule.currentCourse;
@@ -383,6 +407,7 @@ const AppController = {
                 values
             });
             if (!created) return;
+            const isFirstEntry = (UIModule.myMetrics || []).length === 0;
 
             // Badge unlock check
             const after = Analytics.badges([...(UIModule.myMetrics || []), created]).filter(b => b.earned);
@@ -391,7 +416,7 @@ const AppController = {
                 setTimeout(() => {
                     Utils.showSuccess('🏅 Badge unlocked: ' + fresh.map(b => b.emoji + ' ' + b.name).join(', '));
                     Fun.confetti();
-                }, 1200);
+                }, isFirstEntry ? 3800 : 1200);   // wait until the "first entry" toast has gone
             }
 
             // Clear form and refresh dashboard
@@ -400,6 +425,12 @@ const AppController = {
             ['metricDuration', 'metricTopic', 'metricNotes'].forEach(clear);
             Trackers.fields(course).forEach(f => clear('fld_' + f.id));
 
+            if (isFirstEntry) {
+                // Show the payoff right away: jump to Progress and celebrate
+                UIModule.activeTab = 'progress';
+                Fun.confetti();
+                Utils.showSuccess('🎉 First entry logged! Here is your progress - log again tomorrow to build a streak.');
+            }
             setTimeout(() => {
                 AppController.openCourse(courseId);
             }, 500);

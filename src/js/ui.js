@@ -72,6 +72,11 @@ const UIModule = {
 
                 <div id="signupForm" class="auth-form" style="display: none;">
                     <h2>Create your account 🚀</h2>
+                    <ul class="auth-points">
+                        <li>Track anything - study, gym, weight, habits</li>
+                        <li>Log in seconds, see streaks and charts</li>
+                        <li>Free - invite friends to join you</li>
+                    </ul>
                     <div class="form-group">
                         <label for="signupEmail">Email</label>
                         <input type="email" id="signupEmail" placeholder="your@email.com" autocomplete="email" maxlength="254">
@@ -666,7 +671,14 @@ const UIModule = {
 
                 <div class="content">
                     <!-- ============ PROGRESS ============ -->
-                    <div class="${panel('progress')}" id="tab-progress">
+                    <div class="${panel('progress')}${myMetrics.length === 0 ? ' no-data' : ''}" id="tab-progress">
+                        ${myMetrics.length === 0 ? `<div class="form-section first-run-card">
+                            <div class="empty-state">
+                                <div class="empty-emoji">${tpl.emoji}</div>
+                                <h2>Nothing to show yet</h2>
+                                <p class="muted">Your streak, stats and charts appear here after your first entry.</p>
+                                <button class="btn btn-primary" onclick="UIModule.switchTab('log')">Log my first entry</button>
+                            </div></div>` : ''}
                         <div class="mood-banner"><span class="mood-emoji">${mood.emoji}</span> ${mood.text}</div>
                         ${!loggedToday ? '<div class="today-banner">📅 Nothing logged for today yet - even 10 minutes counts!</div>' : ''}
                         ${reflectDue ? '<div class="today-banner">📓 Weekend reflection time! <a href="#" onclick="UIModule.switchTab(\'journal\'); return false;">Write this week\'s reflection</a></div>' : ''}
@@ -786,6 +798,10 @@ const UIModule = {
 
                     <!-- ============ LOG & HISTORY ============ -->
                     <div class="${panel('log')}" id="tab-log">
+                        ${myMetrics.length === 0 ? `<div class="coach" role="note">
+                            <strong>👉 Your tracker is ready. Log your first entry below.</strong>
+                            <span>It takes about 10 seconds - just fill in what you did and press the button.</span>
+                        </div>` : ''}
                         ${tpl.showDuration ? `
                         <div class="form-section timer-card" id="timerCard">
                             <h2>⏱️ Focus Timer ${Help.tip('Optional. Start the timer while you work, then press "Use this time" to fill in the minutes for you.')}</h2>
