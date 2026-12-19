@@ -7,6 +7,25 @@ const UIModule = {
     currentPage: 'auth',
     currentCourseId: null,
 
+    /** The app sends no emails itself, so give the owner one-tap ways to tell the friend */
+    inviteShareHtml: (course, emails) => {
+        const esc = Utils.esc;
+        const url = location.origin + location.pathname;
+        const msg = (email) => 'Hi! I invited you to "' + course.courseName + '" on Learning Tracker so we can track it together. ' +
+            'Open ' + url + ' , sign up or log in with ' + email + ', verify your email, and you will see my invitation on your Home screen.';
+        return `<div class="invite-share">
+            <strong>📨 Tell your friend - we don't send emails for you</strong>
+            <p class="muted">They must sign up / log in with the <em>same email you invited</em> and verify it. Then the invitation shows on their Home screen.</p>
+            ${emails.map(e => {
+                const text = msg(e);
+                return `<div><small class="muted">${esc(e)}</small><br>
+                    <a class="btn btn-secondary btn-sm" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${esc(encodeURIComponent(text))}">WhatsApp</a>
+                    <a class="btn btn-secondary btn-sm" href="mailto:${esc(encodeURIComponent(e))}?subject=${esc(encodeURIComponent('Join me on Learning Tracker'))}&amp;body=${esc(encodeURIComponent(text))}">Email</a>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="AppController.copyText(${Utils.js(text)})">Copy message</button></div>`;
+            }).join('')}
+        </div>`;
+    },
+
     /**
      * Render authentication screen
      */
@@ -18,48 +37,52 @@ const UIModule = {
                     <p>${Fun.pick(Fun.taglines)}</p>
                 </div>
 
-                <div id="authError" class="alert alert-error"></div>
-
-                <div id="signupForm" class="auth-form">
-                    <h2>Join the Brain Gym 🏋️</h2>
-                    <div class="form-group">
-                        <label>Email</label>
-                        <input type="email" id="signupEmail" placeholder="your@email.com" autocomplete="email" maxlength="254">
-                    </div>
-                    <div class="form-group">
-                        <label>Password</label>
-                        <input type="password" id="signupPassword" placeholder="8+ characters, letters and numbers" autocomplete="new-password" maxlength="128" oninput="UIModule.checkPasswordMatch()">
-                    </div>
-                    <div class="form-group">
-                        <label>Confirm Password</label>
-                        <input type="password" id="signupConfirm" placeholder="Type it again" autocomplete="new-password" maxlength="128" oninput="UIModule.checkPasswordMatch()" onkeydown="if(event.key==='Enter'){AppController.signup()}">
-                        <small id="pwMatchHint" class="pw-hint"></small>
-                    </div>
-                    <button class="btn btn-primary" onclick="AppController.signup()">Let's Go! 🚀</button>
-                    <p class="form-footer">
-                        Already part of the squad?
-                        <a href="#" onclick="UIModule.toggleAuthForms()">Sign In</a>
-                    </p>
+                <div class="auth-tabs" role="tablist">
+                    <button type="button" id="tabLogin" class="auth-tab" role="tab" onclick="UIModule.showAuthTab('login')">Log in</button>
+                    <button type="button" id="tabSignup" class="auth-tab" role="tab" onclick="UIModule.showAuthTab('signup')">Create account</button>
                 </div>
 
-                <div id="loginForm" class="auth-form" style="display: none;">
-                    <h2>Welcome back, legend 🦸</h2>
+                <div id="authError" class="alert alert-error" role="alert"></div>
+
+                <div id="loginForm" class="auth-form">
+                    <h2>Welcome back 👋</h2>
                     <div class="form-group">
-                        <label>Email</label>
+                        <label for="loginEmail">Email</label>
                         <input type="email" id="loginEmail" placeholder="your@email.com" autocomplete="email" maxlength="254">
                     </div>
                     <div class="form-group">
-                        <label>Password</label>
-                        <input type="password" id="loginPassword" placeholder="Your password" autocomplete="current-password" maxlength="128" onkeydown="if(event.key==='Enter'){AppController.signin()}">
+                        <label for="loginPassword">Password</label>
+                        <div class="pw-wrap">
+                            <input type="password" id="loginPassword" placeholder="Your password" autocomplete="current-password" maxlength="128" onkeydown="if(event.key==='Enter'){AppController.signin()}">
+                            <button type="button" class="pw-toggle" title="Show / hide password" aria-label="Show or hide password" onclick="UIModule.togglePw('loginPassword', this)">👁</button>
+                        </div>
                     </div>
-                    <button class="btn btn-primary" onclick="AppController.signin()">Back to Learning 🎓</button>
-                    <p class="form-footer">
-                        <a href="#" onclick="UIModule.showResetForm(); return false;">Forgot password? 🤔</a>
-                    </p>
-                    <p class="form-footer">
-                        New user?
-                        <a href="#" onclick="UIModule.toggleAuthForms()">Create Account</a>
-                    </p>
+                    <label class="inline-check remember"><input type="checkbox" id="rememberMe" checked> Keep me signed in</label>
+                    <button class="btn btn-primary btn-block" onclick="AppController.signin()">Log in</button>
+                    <p class="form-footer"><a href="#" onclick="UIModule.showResetForm(); return false;">Forgot password?</a></p>
+                    <p class="form-footer">New here? <a href="#" onclick="UIModule.showAuthTab('signup'); return false;">Create a free account</a></p>
+                </div>
+
+                <div id="signupForm" class="auth-form" style="display: none;">
+                    <h2>Create your account 🚀</h2>
+                    <div class="form-group">
+                        <label for="signupEmail">Email</label>
+                        <input type="email" id="signupEmail" placeholder="your@email.com" autocomplete="email" maxlength="254">
+                    </div>
+                    <div class="form-group">
+                        <label for="signupPassword">Password</label>
+                        <div class="pw-wrap">
+                            <input type="password" id="signupPassword" placeholder="8+ characters, letters and numbers" autocomplete="new-password" maxlength="128" oninput="UIModule.checkPasswordMatch()">
+                            <button type="button" class="pw-toggle" title="Show / hide password" aria-label="Show or hide password" onclick="UIModule.togglePw('signupPassword', this)">👁</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="signupConfirm">Confirm password</label>
+                        <input type="password" id="signupConfirm" placeholder="Type it again" autocomplete="new-password" maxlength="128" oninput="UIModule.checkPasswordMatch()" onkeydown="if(event.key==='Enter'){AppController.signup()}">
+                        <small id="pwMatchHint" class="pw-hint"></small>
+                    </div>
+                    <button class="btn btn-primary btn-block" onclick="AppController.signup()">Create account</button>
+                    <p class="form-footer">Already have an account? <a href="#" onclick="UIModule.showAuthTab('login'); return false;">Log in</a></p>
                 </div>
 
                 <div id="resetForm" class="auth-form" style="display: none;">
@@ -81,6 +104,8 @@ const UIModule = {
             </div>
         `;
         AppController.refreshInstallButton();
+        // Returning visitors land on Log in; first-time visitors on Create account
+        UIModule.showAuthTab(SettingsModule.read('lt-has-account', '') === '1' ? 'login' : 'signup');
     },
 
     /** Live hint under the confirm-password box */
@@ -102,29 +127,35 @@ const UIModule = {
         }
     },
 
+    showAuthTab: (which) => {
+        const login = which !== 'signup';
+        const set = (id, show) => { const el = document.getElementById(id); if (el) el.style.display = show ? 'block' : 'none'; };
+        set('loginForm', login); set('signupForm', !login); set('resetForm', false);
+        const tl = document.getElementById('tabLogin'), ts = document.getElementById('tabSignup');
+        if (tl) tl.classList.toggle('active', login);
+        if (ts) ts.classList.toggle('active', !login);
+        AuthModule.inlineError('');
+        const tabs = document.querySelector('.auth-tabs'); if (tabs) tabs.style.display = '';
+    },
+
     showResetForm: () => {
-        document.getElementById('signupForm').style.display = 'none';
+        UIModule.showAuthTab('login');
         document.getElementById('loginForm').style.display = 'none';
         document.getElementById('resetForm').style.display = 'block';
+        const tabs = document.querySelector('.auth-tabs'); if (tabs) tabs.style.display = 'none';
         const login = document.getElementById('loginEmail');
         if (login && login.value) document.getElementById('resetEmail').value = login.value;
     },
 
-    showLoginForm: () => {
-        document.getElementById('signupForm').style.display = 'none';
-        document.getElementById('resetForm').style.display = 'none';
-        document.getElementById('loginForm').style.display = 'block';
-    },
+    showLoginForm: () => UIModule.showAuthTab('login'),
+    toggleAuthForms: () => UIModule.showAuthTab(document.getElementById('signupForm').style.display === 'none' ? 'signup' : 'login'),
 
-    /**
-     * Toggle between sign up and sign in forms
-     */
-    toggleAuthForms: () => {
-        const signupForm = document.getElementById('signupForm');
-        const loginForm = document.getElementById('loginForm');
-        document.getElementById('resetForm').style.display = 'none';
-        signupForm.style.display = signupForm.style.display === 'none' ? 'block' : 'none';
-        loginForm.style.display = loginForm.style.display === 'none' ? 'block' : 'none';
+    togglePw: (id, btn) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const show = el.type === 'password';
+        el.type = show ? 'text' : 'password';
+        if (btn) btn.textContent = show ? '🙈' : '👁';
     },
 
     /**
@@ -564,13 +595,14 @@ const UIModule = {
                                 <span>${esc(nameOf(uid))}${uid === course.userId ? ' 👑' : ''}${uid === me.uid ? ' (you)' : ''}</span>
                                 ${isOwner && uid !== me.uid ? `<button class="icon-btn" title="Remove member" onclick="AppController.removeMember(${Utils.js(course.id)}, ${Utils.js(uid)})">✕</button>` : ''}
                             </div>`).join('')}
-                    </div>` : '<p class="muted">Invite a friend (anywhere in the world!) to track this with you. They just need an account with the same email.</p>'}
+                    </div>` : '<p class="muted">Track this together with a friend: enter their email, then send them the message we prepare for you.</p>'}
                 ${isOwner ? `
                     <div class="share-row">
                         <input type="email" id="inviteEmail" placeholder="friend@email.com">
                         <button class="btn btn-primary" onclick="AppController.invite(${Utils.js(course.id)})">Send Invite ✉️</button>
                     </div>` : ''}
                 ${pending.length ? `<div class="pending">Waiting for: ${pending.map(e => `<span class="tag">${esc(e)}${isOwner ? ` <a href="#" onclick="AppController.revokeInvite(${Utils.js(course.id)}, ${Utils.js(e)}); return false;" title="Cancel invite">✕</a>` : ''}</span>`).join(' ')}</div>` : ''}
+                ${isOwner && pending.length ? UIModule.inviteShareHtml(course, pending) : ''}
                 ${!isOwner ? `<button class="btn btn-secondary btn-sm" style="margin-top:14px" onclick="AppController.leaveCourse(${Utils.js(course.id)})">Leave this tracker 🚪</button>` : ''}
             </div>`;
 

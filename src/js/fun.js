@@ -50,7 +50,7 @@ const Fun = {
         challenge: ['Challenge started! May the best learner win 🏁'],
         challengeEnd: ['Challenge ended'],
         timerDone: ['Timer complete! Take a stretch 🧘'],
-        invite: ['Invite sent! Learning is better with friends 👯'],
+        invite: ['Invite saved! Now send your friend the message below 👇'],
         joined: ['You joined the squad! Time to learn together 🎉'],
         goal: ['Daily goal saved! Let\'s hit it 🎯'],
         badge: ['New badge unlocked!'],

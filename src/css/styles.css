@@ -1234,3 +1234,19 @@ button, .btn, .tab-btn, .chip-btn, .cat-chip, .icon-btn { touch-action: manipula
     .tip { width: 22px; height: 22px; font-size: 13px; }
     .tip::after { position: fixed; left: 12px; right: 12px; bottom: auto; top: 70px; transform: none; max-width: none; width: auto; }
 }
+
+/* ==================== AUTH TABS / PASSWORD TOGGLE ==================== */
+.auth-tabs { display: flex; border-bottom: 2px solid var(--border); }
+.auth-tab { flex: 1; padding: 14px; border: none; background: transparent; font: inherit; font-weight: 700; color: var(--text-secondary); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+.auth-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+.auth-container .alert { margin: 14px 24px 0; }
+.pw-wrap { position: relative; }
+.pw-wrap input { padding-right: 46px; }
+.pw-toggle { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); border: none; background: transparent; font-size: 1.1em; cursor: pointer; padding: 8px; }
+.btn-block { width: 100%; }
+.remember { margin: 0 0 14px; }
+.verify-card { border: 2px solid var(--warning); background: rgba(255, 193, 7, 0.12); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
+.verify-card h3 { margin-bottom: 6px; }
+.verify-card .btn { margin: 8px 8px 0 0; }
+.invite-share { margin-top: 10px; padding: 12px; border: 2px dashed var(--border); border-radius: 12px; }
+.invite-share .btn { margin: 6px 6px 0 0; }

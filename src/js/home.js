@@ -90,9 +90,13 @@ const HomeModule = {
                 <div class="content">
                     ${courses.length ? '' : Help.welcomeHtml()}
                     <div class="quote-banner">💡 ${esc(Fun.dailyQuote())}</div>
-                    ${!me.emailVerified ? `<div class="today-banner">📧 Please verify your email (<strong>${esc(me.email)}</strong>). Verification is needed to accept invitations and use Study Buddies.
-                        <a href="#" onclick="AppController.resendVerification(); return false;">Resend email</a> &middot;
-                        <a href="#" onclick="AppController.refreshVerification(); return false;">I've verified - refresh</a></div>` : ''}
+                    ${!me.emailVerified ? `<div class="verify-card" id="verifyCard">
+                        <h3>📧 Verify your email to unlock friends</h3>
+                        <p>We sent a link to <strong>${esc(me.email)}</strong>. Open it (check spam / promotions too), then come back - this page updates by itself.
+                        Friends' invitations only show up after you verify.</p>
+                        <button class="btn btn-primary btn-sm" id="resendBtn" onclick="AppController.resendVerification()">Resend email</button>
+                        <button class="btn btn-secondary btn-sm" onclick="AppController.refreshVerification()">I've verified</button>
+                    </div>` : ''}
                     ${!profile ? `<div class="today-banner">👋 Pick a display name and avatar so friends see more than your email. <a href="#" onclick="UIModule.showProfileModal(); return false;">Set up profile</a></div>` : ''}
                     ${invitations.length ? `<div class="invites"><h2>📬 You have invitations!</h2>${invitesHtml}</div>` : ''}
 

@@ -5,6 +5,33 @@
 
 const AuthModule = {
     currentUser: null,
+    resendUntil: 0,
+
+    /** Plain-language message for a Firebase auth error */
+    friendly: (error) => {
+        const c = error && error.code;
+        const map = {
+            'auth/invalid-credential': 'Wrong email or password. Please try again.',
+            'auth/wrong-password': 'Wrong email or password. Please try again.',
+            'auth/user-not-found': 'Wrong email or password. Please try again.',
+            'auth/invalid-login-credentials': 'Wrong email or password. Please try again.',
+            'auth/email-already-in-use': 'That email already has an account. Tap "Log in" instead.',
+            'auth/invalid-email': 'That email address does not look right.',
+            'auth/weak-password': 'Please choose a stronger password (8+ characters, letters and numbers).',
+            'auth/too-many-requests': 'Too many tries. Please wait a few minutes, then try again.',
+            'auth/network-request-failed': 'No internet connection. Please check it and try again.',
+            'auth/user-disabled': 'This account has been disabled.'
+        };
+        return map[c] || (error && error.message) || 'Something went wrong. Please try again.';
+    },
+
+    /** Show a message inside the login/sign-up card (stays until the next try) */
+    inlineError: (msg) => {
+        const el = document.getElementById('authError');
+        if (!el) return;
+        el.textContent = msg || '';
+        el.classList.toggle('show', !!msg);
+    },
 
     /**
      * Initialize authentication listeners
@@ -24,6 +51,7 @@ const AuthModule = {
      * @returns {Promise} - Firebase auth promise
      */
     signup: async (email, password, confirmPassword) => {
+        AuthModule.inlineError('');
         try {
             const cleanEmail = (email || '').trim().toLowerCase();
             if (!Utils.isValidEmail(cleanEmail)) {
@@ -53,10 +81,14 @@ const AuthModule = {
                 console.warn('Could not send verification email:', e.code);
             }
 
-            Utils.showSuccess(Fun.msg('signup') + ' Check your inbox to verify your email 📧');
+            SettingsModule.write('lt-has-account', '1');
+            AuthModule.resendUntil = Date.now() + 60000;
+            Utils.showSuccess(Fun.msg('signup') + ' Check your inbox (and spam) to verify your email 📧');
             return result.user;
         } catch (error) {
-            Utils.showError(error.message);
+            const msg = AuthModule.friendly(error);
+            AuthModule.inlineError(msg);
+            Utils.showError(msg);
             throw error;
         }
     },
@@ -67,22 +99,27 @@ const AuthModule = {
      * @param {string} password - User password
      * @returns {Promise} - Firebase auth promise
      */
-    signin: async (email, password) => {
+    signin: async (email, password, remember) => {
+        AuthModule.inlineError('');
         try {
             if (!email || !password) {
-                throw new Error('Please enter email and password');
+                throw new Error('Please enter your email and password');
             }
+            // "Keep me signed in" off = sign out when the browser tab closes
+            try {
+                await auth.setPersistence(remember === false
+                    ? firebase.auth.Auth.Persistence.SESSION
+                    : firebase.auth.Auth.Persistence.LOCAL);
+            } catch (e) { /* not supported: keep the default */ }
 
             const result = await auth.signInWithEmailAndPassword(email.trim().toLowerCase(), password);
+            SettingsModule.write('lt-has-account', '1');
             Utils.showSuccess(Fun.msg('login'));
             return result.user;
         } catch (error) {
-            const generic = ['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-login-credentials'];
-            Utils.showError(generic.includes(error.code)
-                ? 'Incorrect email or password'
-                : (error.code === 'auth/too-many-requests'
-                    ? 'Too many attempts. Please wait a few minutes or reset your password.'
-                    : error.message));
+            const msg = AuthModule.friendly(error);
+            AuthModule.inlineError(msg);
+            Utils.showError(msg);
             throw error;
         }
     },
@@ -127,16 +164,28 @@ const AuthModule = {
 
     /** Re-send the verification email */
     resendVerification: async () => {
+        const wait = Math.ceil((AuthModule.resendUntil - Date.now()) / 1000);
+        if (wait > 0) {
+            Utils.showError('Please wait ' + wait + 's before asking for another email.');
+            return false;
+        }
         try {
             const user = auth.currentUser;
             if (!user) return false;
+            // The account may have been verified in another tab/device meanwhile
+            await user.reload();
+            if (user.emailVerified) {
+                await AuthModule.refreshVerification();
+                Utils.showSuccess('Your email is already verified ✅');
+                return 'verified';
+            }
             await user.sendEmailVerification();
-            Utils.showSuccess('Verification email sent 📧 (check spam too)');
+            AuthModule.resendUntil = Date.now() + 60000;
+            Utils.showSuccess('Verification email sent to ' + user.email + ' 📧 It can take a minute - check spam / promotions too.');
             return true;
         } catch (error) {
-            Utils.showError(error.code === 'auth/too-many-requests'
-                ? 'Too many requests - please wait a few minutes and try again.'
-                : error.message);
+            console.warn('Resend verification failed:', error.code);
+            Utils.showError(AuthModule.friendly(error) + (error.code ? ' (' + error.code + ')' : ''));
             return false;
         }
     },

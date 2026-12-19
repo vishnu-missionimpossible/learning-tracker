@@ -54,7 +54,8 @@ const AppController = {
         const password = document.getElementById('loginPassword').value;
 
         try {
-            await AuthModule.signin(email, password);
+            const remember = document.getElementById('rememberMe');
+            await AuthModule.signin(email, password, remember ? remember.checked : true);
             document.getElementById('loginEmail').value = '';
             document.getElementById('loginPassword').value = '';
         } catch (error) {
@@ -72,7 +73,58 @@ const AppController = {
         }
     },
 
-    resendVerification: () => AuthModule.resendVerification(),
+    resendVerification: async () => {
+        const r = await AuthModule.resendVerification();
+        if (r === 'verified') { AppController.showCourses(); return; }
+        AppController.tickResend();
+    },
+
+    /** Keeps the "Resend" button disabled with a countdown after each send */
+    tickResend: () => {
+        clearInterval(AppController._resendTimer);
+        const update = () => {
+            const btn = document.getElementById('resendBtn');
+            const left = Math.ceil((AuthModule.resendUntil - Date.now()) / 1000);
+            if (!btn) { clearInterval(AppController._resendTimer); return; }
+            btn.disabled = left > 0;
+            btn.textContent = left > 0 ? 'Resend in ' + left + 's' : 'Resend email';
+            if (left <= 0) clearInterval(AppController._resendTimer);
+        };
+        update();
+        AppController._resendTimer = setInterval(update, 1000);
+    },
+
+    /** While the email is unverified, notice the moment it gets verified (tab focus + every 8s) */
+    watchVerification: () => {
+        clearInterval(AppController._verifyTimer);
+        const user = AuthModule.getCurrentUser();
+        if (!user || user.emailVerified) return;
+        const check = async () => {
+            if (!document.getElementById('verifyCard')) { clearInterval(AppController._verifyTimer); return; }
+            try {
+                if (await AuthModule.refreshVerification()) {
+                    clearInterval(AppController._verifyTimer);
+                    Utils.showSuccess('Email verified - thank you! ✅');
+                    AppController.showCourses();
+                }
+            } catch (e) { /* offline: try again later */ }
+        };
+        AppController._verifyTimer = setInterval(check, 8000);
+        if (!AppController._focusHooked) {
+            AppController._focusHooked = true;
+            window.addEventListener('focus', () => { if (document.getElementById('verifyCard')) check(); });
+        }
+        AppController.tickResend();
+    },
+
+    copyText: async (text) => {
+        try {
+            await navigator.clipboard.writeText(text);
+            Utils.showSuccess('Copied! Now paste it to your friend 📋');
+        } catch (e) {
+            Utils.showError('Could not copy - please select the text and copy it yourself.');
+        }
+    },
 
     refreshVerification: async () => {
         const verified = await AuthModule.refreshVerification();
@@ -106,6 +158,7 @@ const AppController = {
             const have = new Set(courses.map(c => c.id));
             AppController.lastCourses = courses;
             HomeModule.render(courses, invitations.filter(c => !have.has(c.id)), mine);
+            AppController.watchVerification();
         } catch (error) {
             console.error('Error loading home:', error);
             Utils.showError('Error loading your trackers');
@@ -134,6 +187,8 @@ const AppController = {
         try {
             setup = TrackerUI.collect();
         } catch (error) {
+            const more = document.getElementById('moreOptions');
+            if (more) more.open = true;   // the problem is in the optional section: show it
             Utils.showError(error.message);
             return;
         }
@@ -466,7 +521,7 @@ const AppController = {
     invite: async (courseId) => {
         const input = document.getElementById('inviteEmail');
         const ok = await ShareManager.invite(courseId, input.value);
-        if (ok) AppController.openCourse(courseId);
+        if (ok) { UIModule.activeTab = 'together'; await AppController.openCourse(courseId); }
     },
 
     revokeInvite: async (courseId, email) => {

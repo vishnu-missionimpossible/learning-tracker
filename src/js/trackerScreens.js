@@ -14,6 +14,7 @@ Object.assign(TrackerUI, {
 
     renderSetup: (category) => {
         TrackerUI.startDraft(category || 'study');
+        TrackerUI.nameTouched = false;
         const d = TrackerUI.draft;
         const tpl = Trackers.templates[d.category];
         const esc = Utils.esc;
@@ -35,37 +36,37 @@ Object.assign(TrackerUI, {
                     <div class="form-section">
                         <h2><span class="step-badge">2</span><span id="setupHeading">${esc(tpl.heading)}</span></h2>
                         <div class="form-group">
-                            <label>Name *</label>
-                            <input type="text" id="courseName" maxlength="100" placeholder="${esc(tpl.namePh)}">
+                            <label for="courseName">Name *</label>
+                            <input type="text" id="courseName" maxlength="100" value="${esc(tpl.name)}" placeholder="${esc(tpl.namePh)}" oninput="TrackerUI.nameTouched = true">
                         </div>
-                        <div class="form-group">
-                            <label>Description</label>
-                            <textarea id="courseDescription" maxlength="500" placeholder="${esc(tpl.descPh)}" rows="2"></textarea>
-                        </div>
-                        <div class="form-row">
+                        <button class="btn btn-primary btn-block" id="setupCta" onclick="AppController.createCourse()">${esc(tpl.cta)}</button>
+                        <p class="muted" style="margin-top:8px">That's all you need - everything below is optional and can be changed later.</p>
+                    </div>
+
+                    <details class="fold" id="moreOptions" ${d.category === 'custom' ? 'open' : ''}>
+                        <summary>⚙️ Customize <small>description, dates, fields, goal</small></summary>
+                        <div class="fold-body">
                             <div class="form-group">
-                                <label>Start Date *</label>
-                                <input type="text" id="startDate" class="datepicker" placeholder="Select date">
+                                <label>Description</label>
+                                <textarea id="courseDescription" maxlength="500" placeholder="${esc(tpl.descPh)}" rows="2"></textarea>
                             </div>
-                            <div class="form-group">
-                                <label>End Date (Optional) ${Help.tip('Leave empty to keep tracking forever. Set it for something with a finish line, like a 30-day challenge.')}</label>
-                                <input type="text" id="endDate" class="datepicker" placeholder="Select date">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Start Date *</label>
+                                    <input type="text" id="startDate" class="datepicker" placeholder="Select date">
+                                </div>
+                                <div class="form-group">
+                                    <label>End Date (Optional) ${Help.tip('Leave empty to keep tracking forever. Set it for something with a finish line, like a 30-day challenge.')}</label>
+                                    <input type="text" id="endDate" class="datepicker" placeholder="Select date">
+                                </div>
                             </div>
+                            <h3>📋 What do you log each time? ${Help.tip('Fields are the extra details you record per entry, like weight or calories. Skip this if you just want to tick off days.')}</h3>
+                            <p class="muted" id="includesHint">${esc(TrackerUI.includesHint(tpl))}</p>
+                            <div id="fieldEditor">${TrackerUI.fieldEditorHtml()}</div>
+                            <h3 style="margin-top:16px">🎯 Your goal <small>(optional)</small> ${Help.tip('A target to aim for. Progress shows as a bar on Home. You can add or change it later with the Edit button.')}</h3>
+                            <div id="goalEditor">${TrackerUI.goalEditorHtml()}</div>
                         </div>
-                    </div>
-
-                    <div class="form-section">
-                        <h2><span class="step-badge">3</span>What do you log each time? ${Help.tip('Fields are the extra details you record per entry, like weight or calories. Skip this if you just want to tick off days.')}</h2>
-                        <p class="muted" id="includesHint">${esc(TrackerUI.includesHint(tpl))}</p>
-                        <div id="fieldEditor">${TrackerUI.fieldEditorHtml()}</div>
-                    </div>
-
-                    <div class="form-section">
-                        <h2><span class="step-badge">4</span>Your goal <small>(optional)</small> ${Help.tip('A target to aim for. Progress shows as a bar on Home. You can add or change it later with the Edit button.')}</h2>
-                        <div id="goalEditor">${TrackerUI.goalEditorHtml()}</div>
-                    </div>
-
-                    <button class="btn btn-primary" id="setupCta" onclick="AppController.createCourse()">${esc(tpl.cta)}</button>
+                    </details>
                 </div>
             </div>`;
         UIModule.initializeDatePickers();
@@ -83,8 +84,9 @@ Object.assign(TrackerUI, {
         set('setupHeading', el => { el.textContent = tpl.heading; });
         set('setupCta', el => { el.textContent = tpl.cta; });
         set('includesHint', el => { el.textContent = TrackerUI.includesHint(tpl); });
-        set('courseName', el => { el.placeholder = tpl.namePh; });
+        set('courseName', el => { el.placeholder = tpl.namePh; if (!TrackerUI.nameTouched) el.value = tpl.name; });
         set('courseDescription', el => { el.placeholder = tpl.descPh; });
+        set('moreOptions', el => { if (TrackerUI.draft.category === 'custom') el.open = true; });
         TrackerUI.refreshEditors();
     },
 
