@@ -7,6 +7,14 @@ const UIModule = {
     currentPage: 'auth',
     currentCourseId: null,
 
+    moreTabs: false,
+    toggleMoreTabs: () => {
+        UIModule.moreTabs = !UIModule.moreTabs;
+        const bar = document.getElementById('tabBar'), btn = document.getElementById('tabMore');
+        if (bar) bar.classList.toggle('collapsed', !UIModule.moreTabs);
+        if (btn) { btn.textContent = UIModule.moreTabs ? 'Less ▴' : 'More ▾'; btn.setAttribute('aria-expanded', String(UIModule.moreTabs)); }
+    },
+
     /** Placeholder shown while a screen loads (instant feedback instead of a blank page) */
     showSkeleton: () => {
         const root = document.getElementById('app-root');
@@ -178,7 +186,7 @@ const UIModule = {
             <div class="main-container">
                 <div class="header">
                     <h1>🗺️ Start a New Adventure</h1>
-                    <button class="btn btn-secondary" onclick="AppController.showCourses()">← Back to Courses</button>
+                    <button class="btn btn-secondary" onclick="AppController.showCourses()">← Back to Home</button>
                 </div>
 
                 <div class="content">
@@ -218,7 +226,7 @@ const UIModule = {
         if (p && p.displayName) return (p.avatar || '🙂') + ' ' + p.displayName;
         const email = course.memberEmails && course.memberEmails[uid];
         if (email) return email;
-        return uid === course.userId ? 'Course owner' : 'Former member';
+        return uid === course.userId ? 'Tracker owner' : 'Former member';
     },
 
     activeTab: 'log',
@@ -246,15 +254,15 @@ const UIModule = {
         if (!prog) {
             return `
                 <div class="form-section">
-                    <h2>🏁 Challenge</h2>
-                    <p class="muted">Set a goal for the whole squad (or just yourself): log a number of Done days within a time window.</p>
+                    <h2>🏁 Challenge ${Help.tip('A short, time-boxed goal. Example: log 5 Done days within 7 days. Everyone in the tracker gets a progress bar.')}</h2>
+                    <p class="muted">Optional: set a short goal for yourself or the whole group.</p>
                     ${isOwner ? `
                         <div class="challenge-form">
-                            <input type="text" id="chTitle" placeholder="e.g., Study sprint" maxlength="80">
-                            <input type="number" id="chTarget" min="1" max="365" placeholder="Done days" value="5">
-                            <input type="number" id="chDays" min="1" max="365" placeholder="Within days" value="7">
-                            <button class="btn btn-primary" onclick="AppController.startChallenge(${Utils.js(course.id)})">Start Challenge 🏁</button>
-                        </div>` : '<p class="muted">The course owner can start a challenge.</p>'}
+                            <div class="form-group"><label for="chTitle">Challenge name</label><input type="text" id="chTitle" placeholder="e.g., Study sprint" maxlength="80"></div>
+                            <div class="form-group"><label for="chTarget">Days to log as Done</label><input type="number" id="chTarget" min="1" max="365" placeholder="5" value="5"></div>
+                            <div class="form-group"><label for="chDays">Within how many days?</label><input type="number" id="chDays" min="1" max="365" placeholder="7" value="7"></div>
+                            <button class="btn btn-primary" onclick="AppController.startChallenge(${Utils.js(course.id)})">Start challenge</button>
+                        </div>` : '<p class="muted">The tracker owner can start a challenge.</p>'}
                 </div>`;
         }
         const ch = {
@@ -569,10 +577,10 @@ const UIModule = {
             const medals = ['🥇', '🥈', '🥉'];
             leaderboardHtml = `
                 <div class="form-section">
-                    <h2>🏆 Friendly Leaderboard</h2>
+                    <h2>🏆 Leaderboard ${Help.tip('Everyone in this tracker, ranked by consistency. It is friendly competition - the nudge button emails someone who has not logged today.')}</h2>
                     <div class="table-scroll">
                     <table class="metrics-table leaderboard">
-                        <thead><tr><th>#</th><th>Learner</th><th>Consistency</th><th>Streak</th><th>Wins</th><th>Minutes</th><th></th></tr></thead>
+                        <thead><tr><th>#</th><th>Name</th><th>Consistency</th><th>Streak</th><th>Entries done</th><th>Minutes</th><th></th></tr></thead>
                         <tbody>
                             ${rows.map((r, i) => {
                                 const email = course.memberEmails && course.memberEmails[r.uid];
@@ -599,7 +607,7 @@ const UIModule = {
         const pending = course.invitedEmails || [];
         const shareHtml = `
             <div class="form-section">
-                <h2>👯 Better Together</h2>
+                <h2>${shared ? '👯 People in this tracker' : '👯 Invite a friend'}</h2>
                 ${shared ? `
                     <div class="member-list">
                         ${memberIds.map(uid => `
@@ -641,9 +649,12 @@ const UIModule = {
             </div>`;
 
         const tab = UIModule.activeTab;
+        const flash = (UIModule.flash && Date.now() - UIModule.flash.at < 20000) ? UIModule.flash : null;   // "saved" message, shown for a short while
         const panel = (id) => `tab-panel ${tab === id ? 'active' : ''}`;
         const tabHelp = { progress: 'Your stats, goal and charts', log: 'Add a new entry and see past entries', together: 'Invite friends, leaderboard, chat, challenges', library: 'Save links and notes for this course', cards: 'Quiz yourself with flashcards', journal: 'Private notes and weekly reflections' };
-        const tabBtn = (id, label) => `<button class="tab-btn ${tab === id ? 'active' : ''}" role="tab" aria-selected="${tab === id}" title="${tabHelp[id] || ''}" data-tab="${id}" onclick="UIModule.switchTab(${Utils.js(id)})">${label}</button>`;
+        const extraTabs = ['library', 'cards', 'journal'];
+        const moreOpen = UIModule.moreTabs || extraTabs.includes(tab);
+        const tabBtn = (id, label) => `<button class="tab-btn ${extraTabs.includes(id) ? 'tab-extra' : ''} ${tab === id ? 'active' : ''}" role="tab" aria-selected="${tab === id}" title="${tabHelp[id] || ''}" data-tab="${id}" onclick="UIModule.switchTab(${Utils.js(id)})">${label}</button>`;
 
         document.getElementById('app-root').innerHTML = `
             <div class="main-container">
@@ -653,20 +664,23 @@ const UIModule = {
                         <small>${esc(tpl.name)} &middot; Started: ${Utils.formatDate(course.startDate)}${shared ? ' &middot; 👯 ' + memberIds.length + ' people' : ''}</small>
                     </div>
                     <div class="header-actions">
-                        ${isOwner ? `<button class="btn btn-secondary" onclick="AppController.editTracker(${Utils.js(course.id)})">⚙️ Edit</button>` : ''}
                         <button class="btn btn-secondary" onclick="AppController.showCourses()">← Home</button>
-                        <button class="btn btn-secondary" title="How the app works" aria-label="Help" onclick="Help.showGuide()">❓</button>
-                        <button class="btn btn-secondary" onclick="AppController.logout()">Logout</button>
+                        ${Help.menuHtml([
+                            ...(isOwner ? [{ label: '⚙️ Edit this tracker', action: 'AppController.editTracker(' + Utils.js(course.id) + ')' }] : []),
+                            { label: '❓ How it works', action: 'Help.showGuide()' },
+                            { label: 'Log out', action: 'AppController.logout()' }
+                        ])}
                     </div>
                 </div>
 
-                <div class="tabs" role="tablist" aria-label="Sections">
+                <div class="tabs ${moreOpen ? '' : 'collapsed'}" id="tabBar" role="tablist" aria-label="Sections">
                     ${tabBtn('log', '📝 Log')}
                     ${tabBtn('progress', '📊 Progress')}
                     ${tabBtn('together', '👯 Friends')}
                     ${tpl.learning ? tabBtn('library', '📚 Library') : ''}
                     ${tpl.learning ? tabBtn('cards', '🃏 Flashcards') : ''}
                     ${tabBtn('journal', '📓 Journal')}
+                    <button class="tab-btn tab-more" id="tabMore" type="button" aria-expanded="${moreOpen}" onclick="UIModule.toggleMoreTabs()">${moreOpen ? 'Less ▴' : 'More ▾'}</button>
                 </div>
 
                 <div class="content">
@@ -685,9 +699,8 @@ const UIModule = {
 
                         <div class="stats-grid">
                             <div class="stat-card"><div class="stat-value">${stats.consistency}%</div><div class="stat-label">Consistency 🔥${Help.tip('Share of days since you started that you were active.')}</div></div>
-                            <div class="stat-card"><div class="stat-value">${streak.current}</div><div class="stat-label">Day Streak 🔥${Help.tip('Days in a row you logged something. A freeze 🧊 forgives one missed day per week.')} (best ${streak.best})<br><small>🧊 Freeze ${streak.freezeUsedThisWeek ? 'used this week' : 'ready'}</small></div></div>
-                            <div class="stat-card"><div class="stat-value">${stats.completed}</div><div class="stat-label">Wins 🏆${Help.tip('Number of entries you marked as done.')}</div></div>
-                            <div class="stat-card"><div class="stat-value">${stats.totalDays}</div><div class="stat-label">Days on the Journey 🗓️${Help.tip('Days since you started this tracker.')}</div></div>
+                            <div class="stat-card"><div class="stat-value">${streak.current}</div><div class="stat-label">Day streak 🔥${Help.tip('Days in a row you logged something. A freeze 🧊 forgives one missed day per week.')}<br><small>Best: ${streak.best} &middot; 🧊 Freeze ${streak.freezeUsedThisWeek ? 'used this week' : 'ready'}</small></div></div>
+                            <div class="stat-card"><div class="stat-value">${stats.completed}</div><div class="stat-label">Entries done 🏆${Help.tip('Number of entries you marked as Done.')}</div></div>
                             ${tpl.showDuration ? `<div class="stat-card"><div class="stat-value">${stats.totalMinutes}</div><div class="stat-label">${esc(tpl.minutesLabel)}</div></div>` : ''}
                         </div>
 
@@ -768,11 +781,11 @@ const UIModule = {
 
                         <div class="two-col">
                             <div class="form-section">
-                                <h2>📈 Consistency Trend</h2>
+                                <h2>📈 How consistent you've been ${Help.tip('Each point is the share of days you were active over the last 7 days.')}</h2>
                                 <div class="chart-box"><canvas id="trendChart"></canvas></div>
                             </div>
                             ${tpl.showDuration ? `<div class="form-section">
-                                <h2>⏱️ Minutes per Week</h2>
+                                <h2>⏱️ Minutes each week</h2>
                                 <div class="chart-box"><canvas id="weeklyChart"></canvas></div>
                             </div>` : ''}
                         </div>
@@ -781,10 +794,13 @@ const UIModule = {
 
                     <!-- ============ TOGETHER ============ -->
                     <div class="${panel('together')}" id="tab-together">
+                        <div class="coach"><strong>👯 Track this together with friends</strong>
+                            <span>${shared ? 'See each other\'s progress, chat, and cheer one another on.' : 'Invite a friend by email to see each other\'s progress, compete on a leaderboard and chat. Optional - the tracker works fine on your own.'}</span></div>
+                        ${shared ? '' : shareHtml}
                         ${leaderboardHtml}
                         ${shared ? `<div class="form-section"><h2>💬 Group Chat</h2>${ViewsModule.deniedNotice('chat')}<div id="courseChat">${ViewsModule.threadHtml('course', course.id, true)}</div></div>` : ''}
                         ${UIModule.challengeHtml(course, allMetrics, isOwner)}
-                        ${shareHtml}
+                        ${shared ? shareHtml : ''}
                     </div>
 
                     <!-- ============ LIBRARY ============ -->
@@ -798,13 +814,19 @@ const UIModule = {
 
                     <!-- ============ LOG & HISTORY ============ -->
                     <div class="${panel('log')}" id="tab-log">
+                        ${flash ? `<div class="coach success" role="status">
+                            <strong>✅ ${esc(flash.title)}</strong>
+                            <span>${esc(flash.next)} <a href="#" onclick="UIModule.switchTab('progress'); return false;">See your progress →</a></span>
+                        </div>` : ''}
                         ${myMetrics.length === 0 ? `<div class="coach" role="note">
                             <strong>👉 Your tracker is ready. Log your first entry below.</strong>
                             <span>It takes about 10 seconds - just fill in what you did and press the button.</span>
                         </div>` : ''}
                         ${tpl.showDuration ? `
+                        <details class="fold timer-fold" ${(() => { TimerModule.courseId = course.id; const ts = TimerModule.load(); return (ts.running || ts.acc > 0) ? 'open' : ''; })()}>
+                        <summary>⏱️ Need a timer? <small>optional - fills in your minutes</small></summary>
+                        <div class="fold-body">
                         <div class="form-section timer-card" id="timerCard">
-                            <h2>⏱️ Focus Timer ${Help.tip('Optional. Start the timer while you work, then press "Use this time" to fill in the minutes for you.')}</h2>
                             <div class="timer-row">
                                 <div class="timer-display" id="timerDisplay">00:00</div>
                                 <div class="timer-controls">
@@ -820,50 +842,55 @@ const UIModule = {
                                 </div>
                             </div>
                         </div>
+                        </div>
+                        </details>
                         ` : ''}
 
                         <div class="form-section" id="logForm">
-                            <h2 id="formTitle">${esc(tpl.logTitle)}</h2>
+                            <h2 id="formTitle">Add today's entry</h2>
+                            <p class="muted">${esc(tpl.logTitle)}</p>
                             <div class="form-row">
                                 <div class="form-group">
-                                    <label>Date *</label>
+                                    <label>Date</label>
                                     <input type="text" id="metricDate" class="datepicker" placeholder="Select date">
                                 </div>
                                 ${tpl.showStatus ? `<div class="form-group">
-                                    <label>Status * ${Help.tip('Done counts toward your streak. Missed keeps an honest record without breaking your history.')}</label>
+                                    <label>How did it go? ${Help.tip('Done counts toward your streak. Missed keeps an honest record without breaking your history.')}</label>
                                     <select id="metricStatus">
-                                        <option value="">Select status</option>
-                                        <option value="Done">Done 🎉</option>
+                                        <option value="Done" selected>Done 🎉</option>
                                         <option value="Missed">Missed (we forgive you) 🫶</option>
                                     </select>
                                 </div>` : `<input type="hidden" id="metricStatus" value="Done">`}
                             </div>
-                            ${(tpl.showDuration || tpl.showTopic) ? `<div class="form-row">
-                                ${tpl.showDuration ? `<div class="form-group">
-                                    <label>Duration (minutes)</label>
-                                    <input type="number" id="metricDuration" placeholder="0" min="0" max="1440">
-                                </div>` : ''}
-                                ${tpl.showTopic ? `<div class="form-group">
-                                    <label>${esc(tpl.topicLabel || 'Topic')}</label>
-                                    <input type="text" id="metricTopic" maxlength="200" placeholder="${esc(tpl.topicPh || '')}">
-                                </div>` : ''}
-                            </div>` : ''}
+                            ${tpl.showDuration ? `<div class="form-row"><div class="form-group">
+                                    <label>How many minutes?</label>
+                                    <input type="number" id="metricDuration" placeholder="e.g. 30" min="0" max="1440" inputmode="numeric">
+                                </div></div>` : ''}
                             ${tfields.length ? `<div class="form-row field-form">${TrackerUI.formFieldsHtml(course, {}, 'fld_')}</div>` : ''}
-<div class="form-group full">
-                                <label>Notes</label>
-                                <textarea id="metricNotes" maxlength="2000" placeholder="Add any notes" rows="2"></textarea>
-                            </div>
-                            <button class="btn btn-primary" id="submitMetric" onclick="AppController.addMetric(${Utils.js(course.id)})">Log It! ✅</button>
+<details class="fold fold-inline" id="moreDetails">
+                                <summary>＋ Add ${tpl.showTopic ? esc((tpl.topicLabel || 'topic').toLowerCase()) + ' or ' : ''}a note <small>optional</small></summary>
+                                <div class="fold-body">
+                                    ${tpl.showTopic ? `<div class="form-group">
+                                        <label>${esc(tpl.topicLabel || 'Topic')}</label>
+                                        <input type="text" id="metricTopic" maxlength="200" placeholder="${esc(tpl.topicPh || '')}">
+                                    </div>` : ''}
+                                    <div class="form-group full">
+                                        <label>Note</label>
+                                        <textarea id="metricNotes" maxlength="2000" placeholder="Anything you want to remember" rows="2"></textarea>
+                                    </div>
+                                </div>
+                            </details>
+                            <button class="btn btn-primary" id="submitMetric" onclick="AppController.addMetric(${Utils.js(course.id)})">Save entry</button>
                             <button class="btn btn-secondary" id="cancelEdit" style="display:none" onclick="AppController.cancelEdit()">Cancel</button>
                         </div>
 
                         <div class="form-section">
                             <div class="section-head">
-                                <h2>Your Hall of Fame 🏛️</h2>
+                                <h2>Your entries</h2>
                                 ${allMetrics.length ? '<button class="btn btn-secondary btn-sm" onclick="AppController.exportCSV()">📥 Export CSV</button>' : ''}
                             </div>
                             ${allMetrics.length === 0 ? `
-                                <p style="text-align: center; color: #999;">Nothing here yet. Your legendary streak starts with one entry! 🌟</p>
+                                <p class="muted" style="text-align:center">No entries yet. Add your first one above 👆</p>
                             ` : `
                                 ${filterBar}
                                 <p class="muted" id="historyCount"></p>
@@ -896,7 +923,23 @@ const UIModule = {
         TrackerUI.renderFieldCharts(chartSpecs);
         UIModule.refreshHistory();
         TimerModule.mount(course.id);
+        UIModule.prefillLog(course);
     },
+
+    /** Remember what was logged last so the next entry starts pre-filled (minutes, topic, field values) */
+    lastKey: (courseId) => 'lt-last-' + courseId,
+    lastEntry: (courseId) => {
+        try { return JSON.parse(SettingsModule.read(UIModule.lastKey(courseId), '') || 'null') || {}; } catch (e) { return {}; }
+    },
+    prefillLog: (course) => {
+        if (UIModule.editingMetricId) return;
+        const last = UIModule.lastEntry(course.id);
+        const set = (id, v) => { const el = document.getElementById(id); if (el && !el.value && v) el.value = v; };
+        set('metricDuration', last.duration);
+        if (last.topic) { set('metricTopic', last.topic); const more = document.getElementById('moreDetails'); if (more) more.open = true; }
+        if (last.values) TrackerUI.fillForm(course, last.values, 'fld_');
+    },
+    flash: null,
 
     /**
      * Render Chart.js charts (skipped gracefully if the library failed to load)

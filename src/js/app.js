@@ -146,6 +146,7 @@ const AppController = {
         try {
             UIModule.currentCourseId = null;
             UIModule.activeTab = 'log';
+            UIModule.flash = null;
             UIModule.showSkeleton();
             ChatManager.stop();
             TimerModule.courseId = null;
@@ -187,6 +188,7 @@ const AppController = {
         const endDate = document.getElementById('endDate').value;
 
         let setup;
+        const cta = document.getElementById('setupCta');
         try {
             setup = TrackerUI.collect();
         } catch (error) {
@@ -196,6 +198,8 @@ const AppController = {
             return;
         }
 
+        const ctaText = cta ? cta.textContent : '';
+        if (cta) { cta.disabled = true; cta.textContent = 'Creating…'; }
         try {
             await CourseManager.createCourse({
                 courseName,
@@ -208,6 +212,7 @@ const AppController = {
             });
         } catch (error) {
             console.error('Error creating tracker:', error);
+            if (cta) { cta.disabled = false; cta.textContent = ctaText; }
         }
     },
 
@@ -286,6 +291,8 @@ const AppController = {
         const course = AppController.lastCourses.find(c => c.id === courseId);
         if (!course) return;
         const val = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
+        const btn = document.querySelector('#quickLogModal .btn-primary');
+        if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
         try {
             const created = await MetricsManager.addMetric({
                 courseId,
@@ -298,12 +305,14 @@ const AppController = {
                 values: TrackerUI.readForm(course, 'q_'),
                 stay: true
             });
-            if (!created) return;
+            if (!created) { if (btn) { btn.disabled = false; btn.textContent = 'Save entry'; } return; }
+            SettingsModule.write(UIModule.lastKey(courseId), JSON.stringify({ duration: val('qlDuration') || '', topic: val('qlTopic'), values: TrackerUI.readForm(course, 'q_') || {} }));
             const modal = document.getElementById('quickLogModal');
             if (modal) modal.remove();
             AppController.showCourses();
         } catch (error) {
             console.error('Quick log error:', error);
+            if (btn) { btn.disabled = false; btn.textContent = 'Save entry'; }
         }
     },
 
@@ -380,7 +389,7 @@ const AppController = {
         // Edit mode: save changes to an existing entry
         if (UIModule.editingMetricId) {
             if (!date || !status) {
-                Utils.showError('Date and status are required');
+                Utils.showError('Please choose a date and Done / Missed');
                 return;
             }
             try {
@@ -392,6 +401,15 @@ const AppController = {
             }
             return;
         }
+
+        // Gentle nudge for check-in style trackers (study / habit): usually one entry per day
+        if (Trackers.tpl(course).showStatus && (UIModule.myMetrics || []).some(m => m.date === date)) {
+            if (!confirm('You already have an entry for this day. Add another one anyway?')) return;
+        }
+
+        const saveBtn = document.getElementById('submitMetric');
+        if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; }
+        const resetBtn = () => { if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save entry'; } };
 
         const before = new Set(Analytics.badges(UIModule.myMetrics || []).filter(b => b.earned).map(b => b.id));
 
@@ -406,7 +424,9 @@ const AppController = {
                 notes,
                 values
             });
-            if (!created) return;
+            if (!created) { resetBtn(); return; }
+            // Remember this entry so the next one starts pre-filled
+            SettingsModule.write(UIModule.lastKey(courseId), JSON.stringify({ duration: duration || '', topic, values: values || {} }));
             const isFirstEntry = (UIModule.myMetrics || []).length === 0;
 
             // Badge unlock check
@@ -421,10 +441,18 @@ const AppController = {
 
             // Clear form and refresh dashboard
             const clear = (id) => { const el = document.getElementById(id); if (el) el.value = ''; };
-            if (Trackers.tpl(course).showStatus) clear('metricStatus');
+            if (Trackers.tpl(course).showStatus) { const st = document.getElementById('metricStatus'); if (st) st.value = 'Done'; }
             ['metricDuration', 'metricTopic', 'metricNotes'].forEach(clear);
             Trackers.fields(course).forEach(f => clear('fld_' + f.id));
 
+            if (!isFirstEntry) {
+                const st = Analytics.streakInfo([...(UIModule.myMetrics || []), created]);
+                UIModule.flash = {
+                    title: 'Saved!' + (st.current > 1 ? ' You are on a ' + st.current + '-day streak 🔥' : ''),
+                    next: 'Come back tomorrow to keep it going.',
+                    at: Date.now()
+                };
+            }
             if (isFirstEntry) {
                 // Show the payoff right away: jump to Progress and celebrate
                 UIModule.activeTab = 'progress';
@@ -436,6 +464,7 @@ const AppController = {
             }, 500);
         } catch (error) {
             console.error('Error adding metric:', error);
+            resetBtn();
         }
     },
 
@@ -454,9 +483,10 @@ const AppController = {
         put('metricDuration', metric.duration || '');
         put('metricTopic', metric.topic || '');
         put('metricNotes', metric.notes || '');
+        const more = document.getElementById('moreDetails'); if (more && (metric.topic || metric.notes)) more.open = true;
         TrackerUI.fillForm(UIModule.currentCourse, metric.values, 'fld_');
         document.getElementById('formTitle').textContent = 'Editing entry ✏️';
-        document.getElementById('submitMetric').textContent = 'Save Changes 💾';
+        document.getElementById('submitMetric').textContent = 'Save changes';
         document.getElementById('cancelEdit').style.display = 'inline-block';
         UIModule.switchTab('log');
         document.getElementById('logForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -498,7 +528,7 @@ const AppController = {
         if (st) st.value = 'Done';
         TimerModule.reset();
         document.getElementById('logForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
-        Utils.showSuccess('Filled in ' + minutes + ' min - add a topic and hit Log It! ✅');
+        Utils.showSuccess('Filled in ' + minutes + ' min - now press Save entry ✅');
     },
 
     // ---------- Checklist ----------
@@ -542,12 +572,12 @@ const AppController = {
     },
 
     leaveCourse: async (courseId) => {
-        if (!confirm('Leave this course? Your past entries stay visible to the group.')) return;
+        if (!confirm('Leave this tracker? Your past entries stay visible to the group.')) return;
         if (await ShareManager.leave(courseId)) AppController.showCourses();
     },
 
     removeMember: async (courseId, uid) => {
-        if (!confirm('Remove this member from the course? Their past entries stay in the history.')) return;
+        if (!confirm('Remove this person from the tracker? Their past entries stay in the history.')) return;
         if (await ShareManager.removeMember(courseId, uid)) AppController.openCourse(courseId);
     },
 
@@ -586,7 +616,7 @@ const AppController = {
     exportCSV: () => {
         const course = UIModule.currentCourse;
         if (!course) return;
-        const emailOf = (uid) => (course.memberEmails && course.memberEmails[uid]) || (uid === course.userId ? 'Course owner' : 'Former member');
+        const emailOf = (uid) => (course.memberEmails && course.memberEmails[uid]) || (uid === course.userId ? 'Tracker owner' : 'Former member');
         const sorted = UIModule.filteredMetrics().sort((a, b) => (a.date > b.date ? 1 : -1));
         const name = course.courseName.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'course';
         Analytics.downloadCSV('learning-' + name + '.csv', Analytics.toCSV(course, sorted, emailOf));

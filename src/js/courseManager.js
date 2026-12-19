@@ -169,7 +169,7 @@ const CourseManager = {
      */
     deleteCourse: async (courseId) => {
         try {
-            if (confirm('Are you sure you want to delete this tracker and its history?')) {
+            if (confirm('Delete this tracker? It will disappear from your list. This cannot be undone from the app.')) {
                 await db.collection('courses').doc(courseId).update({
                     isActive: false,
                     updatedAt: new Date()

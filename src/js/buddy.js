@@ -90,7 +90,7 @@ const BuddyManager = {
         const me = AuthModule.getCurrentUser();
         const profile = ProfileManager.mine();
         if (!AuthModule.isEmailVerified()) {
-            Utils.showError('Please verify your email first (see the banner on the courses page)');
+            Utils.showError('Please verify your email first (see the banner on the Home screen)');
             return false;
         }
         if (!profile || !profile.displayName) {

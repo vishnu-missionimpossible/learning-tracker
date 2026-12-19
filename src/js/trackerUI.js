@@ -78,7 +78,7 @@ const TrackerUI = {
     },
 
     chartsSectionHtml: (specs) => specs.length ? `
-        <div class="form-section"><h2>📈 Your Numbers</h2>
+        <div class="form-section"><h2>📈 Charts for your fields</h2>
             <div class="field-charts">${specs.map(s => `<div class="field-chart"><h3>${Utils.esc(s.title)}</h3><div class="chart-box"><canvas id="${Utils.esc(s.id)}"></canvas></div></div>`).join('')}</div>
         </div>` : '',
 

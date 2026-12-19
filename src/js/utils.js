@@ -152,7 +152,18 @@ const Utils = {
      * Show error message to user
      * @param {string} message - Error message
      */
+    /** Turn technical errors into messages a normal person can act on */
+    friendlyMessage: (message) => {
+        const m = String(message || '');
+        if (/insufficient permissions|permission-denied/i.test(m)) return "You don't have permission to do that. If you think you should, please log out and back in.";
+        if (/network|unavailable|offline|failed to fetch/i.test(m)) return "Can't reach the server. Check your internet connection and try again.";
+        if (/quota|resource-exhausted/i.test(m)) return 'Too many requests right now. Please try again in a few minutes.';
+        if (/requires an index/i.test(m)) return 'This view is still being set up. Please try again in a few minutes.';
+        return m.replace(/^Firebase: /, '').replace(/^Error:\s*/, '');
+    },
+
     showError: (message) => {
+        message = Utils.friendlyMessage(message);
         const errorDiv = document.createElement('div');
         errorDiv.className = 'toast toast-error';
         errorDiv.setAttribute('role', 'alert');

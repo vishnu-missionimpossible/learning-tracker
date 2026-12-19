@@ -29,10 +29,10 @@ const MetricsManager = {
                 throw new Error('Course is required');
             }
             if (!metricData.date || !/^\d{4}-\d{2}-\d{2}$/.test(metricData.date)) {
-                throw new Error('Please pick a valid date');
+                throw new Error('Please choose a date');
             }
             if (!metricData.status) {
-                throw new Error('Status is required');
+                throw new Error('Please choose Done or Missed');
             }
             const course = metricData.course || {};
 
@@ -197,7 +197,7 @@ const MetricsManager = {
             if ('duration' in updates) updates.duration = MetricsManager.cleanDuration(updates.duration);
             if ('topic' in updates) updates.topic = String(updates.topic || '').slice(0, 200);
             if ('notes' in updates) updates.notes = String(updates.notes || '').slice(0, 2000);
-            if ('date' in updates && !/^\d{4}-\d{2}-\d{2}$/.test(updates.date)) throw new Error('Please pick a valid date');
+            if ('date' in updates && !/^\d{4}-\d{2}-\d{2}$/.test(updates.date)) throw new Error('Please choose a date');
             updates.updatedAt = new Date();
             await db.collection('metrics').doc(metricId).update(updates);
             MetricsManager.invalidateMine();

@@ -63,7 +63,7 @@ const ViewsModule = {
             <div class="form-section">
                 <div class="section-head">
                     <h2>📚 Resource Library</h2>
-                    <small class="muted">Videos, articles, docs and more - shared with everyone in this course</small>
+                    <small class="muted">Videos, articles, docs and more - shared with everyone in this tracker</small>
                 </div>
                 ${total ? `<div class="progress-line"><div class="progress-fill" style="width:${pct}%"></div></div>
                 <p class="muted">You finished <strong>${doneMine}</strong> of <strong>${total}</strong> resources (${pct}%)</p>` : ''}
@@ -219,7 +219,7 @@ const ViewsModule = {
                     <div><div class="week-num">${mastered}</div><div class="week-lbl">Mastered 🎓</div></div>
                 </div>
                 <div id="fcSession">${ViewsModule.fcSessionHtml()}</div>
-                ${!UIModule.fc ? `<button class="btn btn-primary" ${due.length ? '' : 'disabled'} onclick="AppController.startReview()">${due.length ? 'Start review (' + due.length + ') 🚀' : 'Nothing due - nice! 🎉'}</button>` : ''}
+                ${!UIModule.fc ? `<button class="btn btn-primary" ${due.length ? '' : 'disabled'} onclick="AppController.startReview()">${due.length ? 'Start review (' + due.length + ') 🚀' : (cards.length ? 'Nothing due - nice! 🎉' : 'Add your first card below 👇')}</button>` : ''}
                 <p class="muted" style="margin-top:10px">Cards you remember move to longer gaps (1, 3, 7, 16, 35 days); forgotten ones come back sooner. Private to you. In review: <kbd>Space</kbd> flips, <kbd>1</kbd>-<kbd>4</kbd> rates.</p>
             </div>
 
@@ -361,7 +361,7 @@ const ViewsModule = {
                         <span class="user-email">Learning is better together - match with someone who wants to learn the same thing</span>
                     </div>
                     <div class="header-actions">
-                        <button class="btn btn-secondary" onclick="AppController.showCourses()">← Back to Courses</button>
+                        <button class="btn btn-secondary" onclick="AppController.showCourses()">← Back to Home</button>
                     </div>
                 </div>
                 <div class="content">

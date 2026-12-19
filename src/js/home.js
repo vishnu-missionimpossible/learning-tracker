@@ -55,8 +55,7 @@ const HomeModule = {
                 <div class="today-act">
                     ${loggedToday ? '<span class="tag tag-shared">✅ Logged today</span>'
                         : `<button class="btn btn-primary btn-sm" onclick="AppController.quickLog(${Utils.js(c.id)})">Log today</button>`}
-                    <button class="btn btn-secondary btn-sm" onclick="AppController.openCourse(${Utils.js(c.id)})">Open</button>
-                    ${isOwner ? `<button class="icon-btn" title="Delete" onclick="AppController.deleteCourse(${Utils.js(c.id)})">🗑</button>` : ''}
+                    <button class="btn btn-secondary btn-sm" onclick="AppController.openCourse(${Utils.js(c.id)})">View</button>
                 </div>
             </div>`;
         }).join('');
@@ -85,16 +84,11 @@ const HomeModule = {
                         <span class="user-email">${esc(Fun.pick(Fun.greetings))} &middot; ${esc(myName)}</span>
                     </div>
                     <div class="header-actions">
-                        <button class="btn btn-secondary" title="Find friends to study or train with" onclick="AppController.showBuddies()">🤝 Buddies</button>
-                        <button class="btn btn-secondary" title="Your name and avatar" onclick="UIModule.showProfileModal()">👤 Profile</button>
-                        <button class="btn btn-secondary" title="How the app works" aria-label="Help" onclick="Help.showGuide()">❓ Help</button>
-                        <button class="btn btn-secondary" id="installBtn" style="display:none" onclick="AppController.installApp()">📲 Install</button>
-                        <button class="btn btn-secondary" onclick="AppController.logout()">Logout</button>
+                        ${Help.menuItemsHome()}
                     </div>
                 </div>
 
                 <div class="content">
-                    <div class="quote-banner">💡 ${esc(Fun.dailyQuote())}</div>
                     ${!me.emailVerified ? `<div class="verify-card" id="verifyCard">
                         <h3>📧 Verify your email to unlock friends</h3>
                         <p>We sent a link to <strong>${esc(me.email)}</strong>. Open it (check spam / promotions too), then come back - this page updates by itself.
@@ -108,8 +102,7 @@ const HomeModule = {
                     <div class="stats-grid home-stats">
                         <div class="stat-card"><div class="stat-value">${streak.current}</div><div class="stat-label">Day streak 🔥${Help.tip('How many days in a row you logged something in any tracker.')}<br><small>best ${streak.best}</small></div></div>
                         <div class="stat-card"><div class="stat-value">${weekDays}/7</div><div class="stat-label">Active days this week 📅</div></div>
-                        <div class="stat-card"><div class="stat-value">${courses.length}</div><div class="stat-label">Trackers 🎯</div></div>
-                        <div class="stat-card"><div class="stat-value">${withGoal.length ? goalsMet + '/' + withGoal.length : '-'}</div><div class="stat-label">Goals on track ✅${Help.tip('Trackers where today or this week you have reached your goal. Set a goal when you create or edit a tracker.')}</div></div>
+                        ${withGoal.length ? `<div class="stat-card"><div class="stat-value">${withGoal.length ? goalsMet + '/' + withGoal.length : '-'}</div><div class="stat-label">Goals on track ✅${Help.tip('Trackers where today or this week you have reached your goal. Set a goal when you create or edit a tracker.')}</div></div>` : ''}
                     </div>
 
                     <div class="form-section">
@@ -134,6 +127,8 @@ const HomeModule = {
                         <div class="heat-legend"><span class="heat-cell heat-none"></span> none <span class="heat-cell heat-missed"></span> missed <span class="heat-cell heat-frozen"></span> freeze 🧊 <span class="heat-cell heat-done"></span> active</div>
                         </div>
                     </details>` : ''}
+
+                    <p class="muted quote-line">💡 ${esc(Fun.dailyQuote())}</p>
 
                     <div class="settings-strip">
                         <label for="reminderTime">⏰ Daily reminder ${Help.tip('Pick a time and the app nudges you to log. Works while the app is open or installed on your phone.')}</label>
@@ -164,8 +159,7 @@ const HomeModule = {
                         <span class="user-email">${esc(myName)}</span>
                     </div>
                     <div class="header-actions">
-                        <button class="btn btn-secondary" title="How the app works" aria-label="Help" onclick="Help.showGuide()">❓ Help</button>
-                        <button class="btn btn-secondary" onclick="AppController.logout()">Logout</button>
+                        ${Help.menuItemsHome()}
                     </div>
                 </div>
                 <div class="content">
@@ -214,12 +208,17 @@ const HomeModule = {
                 ${TrackerUI.formFieldsHtml(course, {}, 'q_')}
                 <div class="form-group"><label>Notes</label><textarea id="qlNotes" rows="2" maxlength="2000"></textarea></div>
                 <div class="modal-actions">
-                    <button class="btn btn-primary" onclick="AppController.submitQuickLog(${Utils.js(course.id)})">Log it ✅</button>
+                    <button class="btn btn-primary" onclick="AppController.submitQuickLog(${Utils.js(course.id)})">Save entry</button>
                     <button class="btn btn-secondary" onclick="document.getElementById('quickLogModal').remove()">Cancel</button>
                 </div>
             </div>`;
         overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
         document.body.appendChild(overlay);
+        // Start from the last entry: usually only a small change is needed
+        const last = UIModule.lastEntry(course.id);
+        const dur = document.getElementById('qlDuration'); if (dur && last.duration) dur.value = last.duration;
+        const top = document.getElementById('qlTopic'); if (top && last.topic) top.value = last.topic;
+        if (last.values) TrackerUI.fillForm(course, last.values, 'q_');
     }
 };
 

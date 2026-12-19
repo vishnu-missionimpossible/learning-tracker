@@ -45,7 +45,7 @@ const Fun = {
 
     toasts: {
         profile: ['Profile saved! Looking good, legend 😎'],
-        left: ['You left the course. The door is always open 👋'],
+        left: ['You left the tracker. The door is always open 👋'],
         removed: ['Member removed'],
         challenge: ['Challenge started! May the best learner win 🏁'],
         challengeEnd: ['Challenge ended'],

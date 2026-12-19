@@ -26,8 +26,10 @@ Object.assign(TrackerUI, {
                 </div>
                 <div class="content">
                     <div class="form-section">
-                        <h2><span class="step-badge">1</span>What do you want to track? ${Help.tip('Templates just pre-fill sensible fields and a goal. Switch any time before saving - nothing is locked in.')}</h2>
-                        <div class="cat-chips" id="catChips">
+                        <h2><span class="step-badge">1</span>Your template ${Help.tip('Templates just pre-fill sensible fields and a goal. Switch any time before saving - nothing is locked in.')}</h2>
+                        <p class="chosen-tpl"><strong id="chosenTpl">${tpl.emoji} ${esc(tpl.name)}</strong>
+                            <button type="button" class="btn btn-secondary btn-sm" id="changeTpl" aria-expanded="false" onclick="TrackerUI.toggleChips()">Change</button></p>
+                        <div class="cat-chips" id="catChips" hidden>
                             ${Trackers.order.map(k => `<button type="button" class="cat-chip ${k === d.category ? 'active' : ''}" data-cat="${esc(k)}" onclick="TrackerUI.setTemplate(${Utils.js(k)})">${Trackers.templates[k].emoji} ${esc(Trackers.templates[k].name)}</button>`).join('')}
                         </div>
                         <p class="muted" id="setupBlurb">${esc(tpl.blurb)}</p>
@@ -74,6 +76,14 @@ Object.assign(TrackerUI, {
         if (start && start._flatpickr) start._flatpickr.setDate(Analytics.today(), true);
     },
 
+    toggleChips: (show) => {
+        const chips = document.getElementById('catChips'), btn = document.getElementById('changeTpl');
+        if (!chips) return;
+        const open = typeof show === 'boolean' ? show : chips.hidden;
+        chips.hidden = !open;
+        if (btn) { btn.textContent = open ? 'Done' : 'Change'; btn.setAttribute('aria-expanded', String(open)); }
+    },
+
     /** Switch template on the setup screen without losing the name / dates typed so far */
     setTemplate: (key) => {
         TrackerUI.startDraft(key);
@@ -81,6 +91,8 @@ Object.assign(TrackerUI, {
         document.querySelectorAll('#catChips .cat-chip').forEach(b => b.classList.toggle('active', b.dataset.cat === TrackerUI.draft.category));
         const set = (id, fn) => { const el = document.getElementById(id); if (el) fn(el); };
         set('setupBlurb', el => { el.textContent = tpl.blurb; });
+        set('chosenTpl', el => { el.textContent = tpl.emoji + ' ' + tpl.name; });
+        TrackerUI.toggleChips(false);
         set('setupHeading', el => { el.textContent = tpl.heading; });
         set('setupCta', el => { el.textContent = tpl.cta; });
         set('includesHint', el => { el.textContent = TrackerUI.includesHint(tpl); });
@@ -123,8 +135,16 @@ Object.assign(TrackerUI, {
                         <h2>🎯 Your goal ${Help.tip('A target to aim for. Progress shows on Home.')}</h2>
                         <div id="goalEditor">${TrackerUI.goalEditorHtml()}</div>
                     </div>
-                    <button class="btn btn-primary" onclick="AppController.saveTracker(${Utils.js(course.id)})">Save changes 💾</button>
+                    <button class="btn btn-primary" onclick="AppController.saveTracker(${Utils.js(course.id)})">Save changes</button>
                     <button class="btn btn-secondary" onclick="AppController.openCourse(${Utils.js(course.id)})">Cancel</button>
+
+                    <details class="fold danger-zone">
+                        <summary>Delete this tracker</summary>
+                        <div class="fold-body">
+                            <p class="muted">This removes the tracker from your list. Only do this if you are sure.</p>
+                            <button class="btn btn-danger" onclick="AppController.deleteCourse(${Utils.js(course.id)})">Delete tracker</button>
+                        </div>
+                    </details>
                 </div>
             </div>`;
         const end = document.getElementById('endDate');

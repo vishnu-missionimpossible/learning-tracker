@@ -180,7 +180,7 @@ const Analytics = {
             const wins = Analytics.doneDates(mine).length;
             const minutes = mine.filter(m => m.status === 'Done')
                 .reduce((s, m) => s + (Number(m.duration) || 0), 0);
-            const email = (course.memberEmails && course.memberEmails[uid]) || (uid === course.userId ? 'Course owner' : 'Member');
+            const email = (course.memberEmails && course.memberEmails[uid]) || (uid === course.userId ? 'Tracker owner' : 'Member');
             return {
                 uid,
                 email,

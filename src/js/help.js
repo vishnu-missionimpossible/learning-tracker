@@ -9,6 +9,8 @@ const Help = {
         if (Help._ready) return;
         Help._ready = true;
         document.addEventListener('click', (e) => {
+            const inMenu = e.target.closest && e.target.closest('details.menu');
+            document.querySelectorAll('details.menu[open]').forEach(d => { if (d !== inMenu) d.open = false; });
             const t = e.target.closest && e.target.closest('.tip');
             document.querySelectorAll('.tip.open').forEach(x => { if (x !== t) x.classList.remove('open'); });
             if (t) { e.preventDefault(); e.stopPropagation(); t.classList.toggle('open'); }
@@ -22,12 +24,33 @@ const Help = {
                 if (next) { next.focus(); next.click(); e.preventDefault(); }
             }
             if (e.key === 'Escape') {
+                Help.closeMenus();
                 const m = document.getElementById('helpModal') || document.getElementById('quickLogModal');
                 if (m) m.remove();
             }
             if (e.key === 'Escape') document.querySelectorAll('.tip.open').forEach(x => x.classList.remove('open'));
         });
     },
+
+    /** Dropdown menu that keeps secondary actions out of sight. items: [{label, action, id?, hidden?}] (action is trusted code) */
+    menuHtml: (items) => `
+        <details class="menu">
+            <summary class="btn btn-secondary" aria-label="Menu" aria-haspopup="menu">☰ Menu</summary>
+            <div class="menu-list" role="menu">
+                ${items.map(i => `<button type="button" role="menuitem" class="menu-item" ${i.id ? `id="${i.id}"` : ''} ${i.hidden ? 'style="display:none"' : ''} onclick="Help.closeMenus(); ${i.action}">${i.label}</button>`).join('')}
+            </div>
+        </details>`,
+
+    /** The one menu shown on Home screens: everything secondary lives here */
+    menuItemsHome: () => Help.menuHtml([
+        { label: '👤 Profile', action: 'UIModule.showProfileModal()' },
+        { label: '🤝 Study buddies', action: 'AppController.showBuddies()' },
+        { label: '❓ How it works', action: 'Help.showGuide()' },
+        { id: 'installBtn', label: '📲 Install app', action: 'AppController.installApp()', hidden: true },
+        { label: 'Log out', action: 'AppController.logout()' }
+    ]),
+
+    closeMenus: () => document.querySelectorAll('details.menu[open]').forEach(d => { d.open = false; }),
 
     welcomeDismissed: () => SettingsModule.read('lt-welcome-off', '') === '1',
     dismissWelcome: () => {
@@ -59,7 +82,7 @@ const Help = {
             <div class="modal-box help-box" role="dialog" aria-label="How it works">
                 <h2>❓ How it works</h2>
                 <p><strong>Tracker</strong> - one thing you want to keep up with (a course, the gym, your weight...). Start one from a template on Home.</p>
-                <p><strong>Entry</strong> - one log. Press <em>Log today</em> on Home, or use the <em>Log &amp; History</em> tab inside a tracker.</p>
+                <p><strong>Entry</strong> - one log. Press <em>Log today</em> on Home, or use the <em>Log</em> tab inside a tracker.</p>
                 <p><strong>Goal</strong> - optional target such as "4 workouts a week" or "reach 70 kg". Progress shows on Home.</p>
                 <p><strong>Streak 🔥</strong> - days in a row you logged something. A <strong>freeze 🧊</strong> forgives one missed day each week.</p>
                 <p><strong>Consistency</strong> - the share of days you were active since you started.</p>
